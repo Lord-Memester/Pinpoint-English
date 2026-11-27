@@ -264,6 +264,130 @@ class PinpointPickerAndProviderTest {
             val hitsAfterNotify = withTimeout(5_000L) { notified.await() }
             assertEquals(1, hitsAfterNotify)
             assertEquals(2, statCalls.get())
+
+            // 4. Realtime monitor marks external FS dirty right after a sync: next SAF picker query bypasses cooldown immediately
+            nowMs += 300L // Still well within 2,500ms cooldown!
+            dlMtime = 4_000L
+            diskDownloadFiles.add(
+                ScannedFileRecord("/storage/emulated/0/Download/realtime_saved.pdf", "/storage/emulated/0/Download", "realtime_saved.pdf", "pdf", 2048L, dlMtime, false, AccessMode.NORMAL)
+            )
+            mgr.markExternalFsDirty()
+            PinpointDocumentsProvider.syncIndexForProviderQuery(indexManager = mgr)
+            assertEquals(1, db.search("realtime_saved").items.size)
+            assertEquals(3, statCalls.get())
+        }
+    }
+
+    @Test
+    fun `background realtime refresh notifies provider observer and falls back to Normal when Shizuku unavailable in background`() = runBlocking {
+        val prefs = object : SharedPreferences {
+            private val map = LinkedHashMap<String, Any?>()
+            override fun getAll(): MutableMap<String, *> = HashMap(map)
+            override fun getString(key: String?, defValue: String?): String? = map[key] as? String ?: defValue
+            override fun getStringSet(key: String?, defValues: MutableSet<String>?): MutableSet<String>? = defValues
+            override fun getInt(key: String?, defValue: Int): Int = map[key] as? Int ?: defValue
+            override fun getLong(key: String?, defValue: Long): Long = map[key] as? Long ?: defValue
+            override fun getFloat(key: String?, defValue: Float): Float = map[key] as? Float ?: defValue
+            override fun getBoolean(key: String?, defValue: Boolean): Boolean = map[key] as? Boolean ?: defValue
+            override fun contains(key: String?): Boolean = map.containsKey(key)
+            override fun edit(): SharedPreferences.Editor = object : SharedPreferences.Editor {
+                private val pending = LinkedHashMap<String, Any?>()
+                override fun putString(key: String?, value: String?) = apply { if (key != null) pending[key] = value }
+                override fun putStringSet(key: String?, values: MutableSet<String>?) = apply { if (key != null) pending[key] = values?.toSet() }
+                override fun putInt(key: String?, value: Int) = apply { if (key != null) pending[key] = value }
+                override fun putLong(key: String?, value: Long) = apply { if (key != null) pending[key] = value }
+                override fun putFloat(key: String?, value: Float) = apply { if (key != null) pending[key] = value }
+                override fun putBoolean(key: String?, value: Boolean) = apply { if (key != null) pending[key] = value }
+                override fun remove(key: String?) = apply { if (key != null) pending[key] = null }
+                override fun clear() = apply { map.clear() }
+                override fun commit(): Boolean { apply(); return true }
+                override fun apply() { pending.forEach { (k, v) -> if (v == null) map.remove(k) else map[k] = v } }
+            }
+            override fun registerOnSharedPreferenceChangeListener(listener: SharedPreferences.OnSharedPreferenceChangeListener?) {}
+            override fun unregisterOnSharedPreferenceChangeListener(listener: SharedPreferences.OnSharedPreferenceChangeListener?) {}
+        }
+        val ctx = object : ContextWrapper(null) {
+            override fun getApplicationContext(): Context = this
+            override fun getSharedPreferences(name: String?, mode: Int): SharedPreferences = prefs
+        }
+
+        val dbFile = Files.createTempFile("pocket_provider_rt_fallback_", ".db").toFile().apply { deleteOnExit() }
+        val settingsRepo = SettingsRepository(ctx)
+        settingsRepo.updateAccessMode(AccessMode.SHIZUKU)
+
+        var dlMtime = 1_000L
+        val normalFiles = mutableListOf(
+            ScannedFileRecord("/storage/emulated/0/Download/a.txt", "/storage/emulated/0/Download", "a.txt", "txt", 16L, 1_000L, false, AccessMode.NORMAL)
+        )
+        val unavailableShizuku = object : FileSystemProvider {
+            override val mode: AccessMode = AccessMode.SHIZUKU
+            override suspend fun checkAvailability(): ModeAvailability = ModeAvailability.Unavailable("Shizuku stopped")
+            override suspend fun scanFullTree(filterEngine: FilterEngine, onBatch: suspend (List<ScannedFileRecord>) -> Unit): Int = 0
+            override suspend fun scanDirectories(roots: List<String>, filterEngine: FilterEngine, onBatch: suspend (List<ScannedFileRecord>) -> Unit): Int = 0
+            override suspend fun listDirectChildren(dirs: List<String>, filterEngine: FilterEngine, onBatch: suspend (List<ScannedFileRecord>) -> Unit): Int = 0
+            override suspend fun statDirectories(dirPaths: List<String>): Map<String, Long> = emptyMap()
+            override suspend fun statPaths(paths: List<String>): Map<String, Long> = emptyMap()
+            override suspend fun <T> openFileStream(path: String, maxBytes: Long, block: suspend (InputStream) -> T): T = error("unused")
+            override suspend fun copyFileTo(path: String, targetFile: File, maxBytes: Long): Boolean = false
+        }
+        val readyNormal = object : FileSystemProvider {
+            override val mode: AccessMode = AccessMode.NORMAL
+            override suspend fun checkAvailability(): ModeAvailability = ModeAvailability.Ready
+            override suspend fun scanFullTree(filterEngine: FilterEngine, onBatch: suspend (List<ScannedFileRecord>) -> Unit): Int = 0
+            override suspend fun scanDirectories(roots: List<String>, filterEngine: FilterEngine, onBatch: suspend (List<ScannedFileRecord>) -> Unit): Int = 0
+            override suspend fun listDirectChildren(dirs: List<String>, filterEngine: FilterEngine, onBatch: suspend (List<ScannedFileRecord>) -> Unit): Int = 0
+            override suspend fun listDirectChildren(
+                dirs: List<String>,
+                filterEngine: FilterEngine,
+                onDirListed: (String) -> Unit,
+                onBatch: suspend (List<ScannedFileRecord>) -> Unit
+            ): Int {
+                if ("/storage/emulated/0/Download" in dirs) {
+                    onDirListed("/storage/emulated/0/Download")
+                    onBatch(normalFiles.toList())
+                    return normalFiles.size
+                }
+                return 0
+            }
+            override suspend fun statDirectories(dirPaths: List<String>): Map<String, Long> = mapOf(
+                "/storage/emulated/0" to 1_000L,
+                "/storage/emulated/0/Download" to dlMtime
+            )
+            override suspend fun statPaths(paths: List<String>): Map<String, Long> = emptyMap()
+            override suspend fun <T> openFileStream(path: String, maxBytes: Long, block: suspend (InputStream) -> T): T = error("unused")
+            override suspend fun copyFileTo(path: String, targetFile: File, maxBytes: Long): Boolean = false
+        }
+
+        val providerNotifies = AtomicInteger(0)
+        SqliteSearchDatabase(dbFile.absolutePath).use { db ->
+            db.upsertFileBatch(
+                listOf(
+                    FileUpsertEntry("/storage/emulated/0/Download", "/storage/emulated/0", "Download", "", 0L, 1_000L, true, AccessMode.NORMAL, false, Tier2Status.NOT_APPLICABLE),
+                    FileUpsertEntry("/storage/emulated/0/Download/a.txt", "/storage/emulated/0/Download", "a.txt", "txt", 16L, 1_000L, false, AccessMode.NORMAL, false, Tier2Status.NOT_APPLICABLE),
+                    FileUpsertEntry("/storage/emulated/0/Android/data/com.demo/cache.bin", "/storage/emulated/0/Android/data/com.demo", "cache.bin", "bin", 64L, 1_000L, false, AccessMode.SHIZUKU, false, Tier2Status.NOT_APPLICABLE)
+                )
+            )
+            db.saveDirSnapshots(mapOf("/storage/emulated/0" to 1_000L), AccessMode.SHIZUKU)
+            settingsRepo.markFullScanCompleted(1_000L)
+
+            val mgr = TwoTierIndexManager(
+                context = ctx,
+                db = db,
+                settingsRepo = settingsRepo,
+                providerResolver = { if (it == AccessMode.NORMAL) readyNormal else unavailableShizuku },
+                storageRootsResolver = { listOf("/storage/emulated/0") },
+                onIndexMutated = { providerNotifies.incrementAndGet() }
+            )
+
+            dlMtime = 2_000L
+            normalFiles.add(
+                ScannedFileRecord("/storage/emulated/0/Download/wechat_export.pdf", "/storage/emulated/0/Download", "wechat_export.pdf", "pdf", 512L, dlMtime, false, AccessMode.NORMAL)
+            )
+            mgr.startQuickHotDirsRefresh(silentIfUnavailable = true, hotStorageOnly = true).join()
+
+            assertEquals(1, db.search("wechat_export").items.size)
+            assertNotNull("Existing Shizuku records must remain intact on Normal fallback", db.getFileMetaByPath("/storage/emulated/0/Android/data/com.demo/cache.bin"))
+            assertEquals("Background realtime mutation must notify SAF provider observers", 1, providerNotifies.get())
         }
     }
 }

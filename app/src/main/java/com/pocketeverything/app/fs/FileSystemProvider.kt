@@ -54,10 +54,29 @@ object StorageRootsHelper {
     fun getHotDirectories(context: Context): List<String> {
         val list = LinkedHashSet<String>()
         for (root in getNormalStorageRoots(context)) {
-            list.add("$root/Download")
-            list.add("$root/Documents")
-            list.add("$root/DCIM")
-            list.add("$root/Pictures")
+            list.add(root)
+            val topDirs = listOf(
+                "$root/Download",
+                "$root/Documents",
+                "$root/DCIM",
+                "$root/Pictures",
+                "$root/Movies",
+                "$root/Music"
+            )
+            for (top in topDirs) {
+                list.add(top)
+                val f = File(top)
+                if (f.isDirectory && f.canRead()) {
+                    f.listFiles()?.asSequence()
+                        ?.filter { it.isDirectory && !it.name.startsWith('.') && it.canRead() }
+                        ?.take(12)
+                        ?.forEach { sub ->
+                            if (list.size < 64) {
+                                list.add(sub.absolutePath)
+                            }
+                        }
+                }
+            }
             list.add("$root/Android/data/com.tencent.mm/MicroMsg/Download")
             list.add("$root/Android/data/com.tencent.mobileqq/Tencent/QQfile_recv")
         }
@@ -361,8 +380,15 @@ class PrivilegedFileProvider(
             val intent = Intent(context, RootFsService::class.java)
             RootService.bind(intent, conn)
         }
-        return withTimeoutOrNull(12_000L) { deferred.await() }
-            ?: error("RootService 绑定超时，请检查 Root 授权状态")
+        val bound = withTimeoutOrNull(12_000L) { deferred.await() }
+        if (bound == null) {
+            runCatching {
+                withContext(Dispatchers.Main) { RootService.unbind(conn) }
+            }
+            if (rootConn === conn) rootConn = null
+            error("RootService 绑定超时，请检查 Root 授权状态")
+        }
+        return bound
     }
 
     private suspend fun bindShizukuService(): IPrivilegedFsService {
@@ -406,8 +432,15 @@ class PrivilegedFileProvider(
                 if (!deferred.isCompleted) deferred.completeExceptionally(err)
             }
         }
-        return withTimeoutOrNull(12_000L) { deferred.await() }
-            ?: error("Shizuku UserService 启动超时，请确认 Shizuku 正常运行并已授权")
+        val bound = withTimeoutOrNull(12_000L) { deferred.await() }
+        if (bound == null) {
+            runCatching {
+                withContext(Dispatchers.Main) { Shizuku.unbindUserService(args, conn, true) }
+            }
+            if (shizukuConn === conn) shizukuConn = null
+            error("Shizuku UserService 启动超时，请确认 Shizuku 正常运行并已授权")
+        }
+        return bound
     }
 
     override suspend fun scanFullTree(

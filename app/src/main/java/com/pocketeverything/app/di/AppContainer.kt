@@ -8,6 +8,7 @@ import com.pocketeverything.app.fs.NormalFileProvider
 import com.pocketeverything.app.fs.PrivilegedFileProvider
 import com.pocketeverything.app.indexer.TwoTierIndexManager
 import com.pocketeverything.app.parser.ExtractorDispatcher
+import com.pocketeverything.app.picker.PinpointDocumentsProvider
 import com.pocketeverything.app.search.AccessMode
 import com.pocketeverything.app.search.SqliteSearchDatabase
 import com.pocketeverything.app.ui.preview.FilePreviewLoader
@@ -52,7 +53,12 @@ class AppContainer(context: Context) {
             db = database,
             settingsRepo = settingsRepository,
             providerResolver = ::providerFor,
-            extractorDispatcher = extractorDispatcher
+            extractorDispatcher = extractorDispatcher,
+            onIndexMutated = { alsoNotifyRoots ->
+                if (settingsRepository.settings.value.systemFilePickerEnabled) {
+                    PinpointDocumentsProvider.notifyIndexChanged(appContext, alsoNotifyRoots)
+                }
+            }
         )
     }
 

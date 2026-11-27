@@ -39,6 +39,8 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withTimeoutOrNull
 
+import java.util.concurrent.atomic.AtomicLong
+
 enum class Tier1Phase { IDLE, QUICK_SYNC, FULL_SCAN }
 enum class Tier2Phase { IDLE, EXTRACTING }
 
@@ -72,7 +74,8 @@ class TwoTierIndexManager(
         runCatching {
             Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, -1)
         }.getOrDefault(-1)
-    }
+    },
+    private val onIndexMutated: (alsoNotifyRoots: Boolean) -> Unit = {}
 ) {
     private val exceptionHandler = CoroutineExceptionHandler { _, throwable ->
         if (throwable is CancellationException) return@CoroutineExceptionHandler
@@ -92,12 +95,34 @@ class TwoTierIndexManager(
     private var tier1Job: Job? = null
     @Volatile
     private var tier1HotStageDone: CompletableDeferred<Unit>? = null
+    @Volatile
+    private var dirtySinceLastSync: Boolean = false
+    @Volatile
+    private var pendingHotResync: Boolean = false
     private var tier2Job: Job? = null
     private var hasSyncedAtLeastOnce: Boolean = false
     private var lastSyncClockMs: Long = 0L
 
     private val _progress = MutableStateFlow(IndexProgressState())
     val progress: StateFlow<IndexProgressState> = _progress.asStateFlow()
+
+    private fun emitIndexMutated(alsoNotifyRoots: Boolean = false) {
+        runCatching { onIndexMutated(alsoNotifyRoots) }
+    }
+
+    /**
+     * Marks user storage as having unindexed filesystem changes observed externally (e.g. FileObserver / MediaStore),
+     * allowing the next foreground or SAF picker query to bypass cooldown immediately and queueing a follow-up
+     * hot pass if a scan has already moved past Stage 1.
+     */
+    fun markExternalFsDirty() {
+        synchronized(triggerLock) {
+            dirtySinceLastSync = true
+            if (tier1Job?.isActive == true) {
+                pendingHotResync = true
+            }
+        }
+    }
 
     fun refreshStats() {
         val stats = runCatching { db.getStats() }.getOrNull() ?: return
@@ -121,6 +146,7 @@ class TwoTierIndexManager(
                 syncGeneration = cur.syncGeneration + 1L
             )
         }
+        emitIndexMutated(alsoNotifyRoots = false)
     }
 
     /**
@@ -148,13 +174,23 @@ class TwoTierIndexManager(
         onChanged: (() -> Unit)? = null
     ): Job? {
         val genBefore = _progress.value.syncGeneration
-        val (targetJob, hotStageSignal) = synchronized(triggerLock) {
+        val (targetJob, hotStageSignal, queuedFollowUp) = synchronized(triggerLock) {
             val active = tier1Job
             if (active?.isActive == true) {
-                active to tier1HotStageDone
+                val hotDone = tier1HotStageDone
+                val needFreshHotPass = hotDone?.isCompleted == true && (
+                    dirtySinceLastSync ||
+                        minIntervalMs <= 0L ||
+                        (clockMs() - lastSyncClockMs) >= minIntervalMs
+                    )
+                if (needFreshHotPass) {
+                    pendingHotResync = true
+                }
+                Triple(active, hotDone, needFreshHotPass)
             } else {
                 val now = clockMs()
-                val withinCooldown = hasSyncedAtLeastOnce &&
+                val withinCooldown = !dirtySinceLastSync &&
+                    hasSyncedAtLeastOnce &&
                     minIntervalMs > 0L &&
                     (now - lastSyncClockMs) < minIntervalMs
                 if (withinCooldown) {
@@ -166,11 +202,11 @@ class TwoTierIndexManager(
                 tier1HotStageDone = hotSignal
                 val created = launchQuickSyncLocked(silentIfUnavailable = true, hotStageDone = hotSignal)
                 tier1Job = created
-                created to hotSignal
+                Triple(created, hotSignal, false)
             }
         }
 
-        if (maxWaitMs > 0L) {
+        if (maxWaitMs > 0L && !queuedFollowUp) {
             val completedInTime = runCatching {
                 runBlocking {
                     withTimeoutOrNull(maxWaitMs) {
@@ -198,10 +234,21 @@ class TwoTierIndexManager(
         }
 
         if (onChanged != null) {
-            targetJob.invokeOnCompletion { cause ->
-                if (cause == null && _progress.value.syncGeneration != genBefore) {
+            val lastNotifiedGen = AtomicLong(genBefore)
+            val notifyIfAdvanced = {
+                val curGen = _progress.value.syncGeneration
+                val prevGen = lastNotifiedGen.get()
+                if (curGen != prevGen && lastNotifiedGen.compareAndSet(prevGen, curGen)) {
                     runCatching { onChanged() }
                 }
+            }
+            if (hotStageSignal != null && !hotStageSignal.isCompleted) {
+                hotStageSignal.invokeOnCompletion { cause ->
+                    if (cause == null) notifyIfAdvanced()
+                }
+            }
+            targetJob.invokeOnCompletion { cause ->
+                if (cause == null) notifyIfAdvanced()
             }
         }
         return targetJob
@@ -261,6 +308,9 @@ class TwoTierIndexManager(
                 )
             }
         }
+        if (mutated) {
+            emitIndexMutated(alsoNotifyRoots = true)
+        }
         if (summary.requeuedDocs > 0) {
             ensureTier2Running()
         }
@@ -269,11 +319,13 @@ class TwoTierIndexManager(
 
     fun startQuickHotDirsRefresh(
         silentIfUnavailable: Boolean = false,
-        includeRootOther: Boolean = false
+        includeRootOther: Boolean = false,
+        hotStorageOnly: Boolean = false
     ): Job {
         synchronized(triggerLock) {
             val active = tier1Job
             if (active?.isActive == true) {
+                pendingHotResync = true
                 return active
             }
             val hotSignal = CompletableDeferred<Unit>()
@@ -281,10 +333,18 @@ class TwoTierIndexManager(
             val job = launchQuickSyncLocked(
                 silentIfUnavailable = silentIfUnavailable,
                 hotStageDone = hotSignal,
-                includeRootOther = includeRootOther
+                includeRootOther = includeRootOther,
+                hotStorageOnly = hotStorageOnly
             )
             tier1Job = job
             return job
+        }
+    }
+
+    private fun recordHotSyncCompleted() {
+        synchronized(triggerLock) {
+            hasSyncedAtLeastOnce = true
+            lastSyncClockMs = clockMs()
         }
     }
 
@@ -415,10 +475,30 @@ class TwoTierIndexManager(
         )
     }
 
+    private fun schedulePendingHotResyncIfIdle(wasCancelled: Boolean) {
+        synchronized(triggerLock) {
+            if (!wasCancelled && pendingHotResync && tier1Job == null) {
+                pendingHotResync = false
+                val followUpSignal = CompletableDeferred<Unit>()
+                tier1HotStageDone = followUpSignal
+                tier1Job = launchQuickSyncLocked(
+                    silentIfUnavailable = true,
+                    hotStageDone = followUpSignal,
+                    hotStorageOnly = true
+                )
+            }
+        }
+    }
+
+    private fun isRestrictedAndroidStorageDir(path: String): Boolean {
+        return path.contains("/Android/data") || path.contains("/Android/obb")
+    }
+
     private fun launchQuickSyncLocked(
         silentIfUnavailable: Boolean,
         hotStageDone: CompletableDeferred<Unit>? = null,
-        includeRootOther: Boolean = false
+        includeRootOther: Boolean = false,
+        hotStorageOnly: Boolean = false
     ): Job = scope.launch {
         var cancelled = false
         try {
@@ -429,8 +509,18 @@ class TwoTierIndexManager(
                 try {
                     val settings = settingsRepo.settings.value
                     val mode = settings.accessMode
-                    val provider = providerResolver(mode)
-                    val availability = provider.checkAvailability()
+                    val primaryProvider = providerResolver(mode)
+                    var stage1Mode = mode
+                    var stage1Provider = primaryProvider
+                    var availability = primaryProvider.checkAvailability()
+                    if (availability !is ModeAvailability.Ready && silentIfUnavailable && mode != AccessMode.NORMAL) {
+                        val normalFallback = providerResolver(AccessMode.NORMAL)
+                        if (normalFallback !== primaryProvider && normalFallback.checkAvailability() is ModeAvailability.Ready) {
+                            stage1Mode = AccessMode.NORMAL
+                            stage1Provider = normalFallback
+                            availability = ModeAvailability.Ready
+                        }
+                    }
                     if (availability !is ModeAvailability.Ready) {
                         val stats = runCatching { db.getStats() }.getOrNull()
                         hotStageDone?.complete(Unit)
@@ -465,6 +555,11 @@ class TwoTierIndexManager(
                         return@withLock
                     }
 
+                    synchronized(triggerLock) {
+                        dirtySinceLastSync = false
+                        pendingHotResync = false
+                    }
+
                     _progress.update { cur ->
                         cur.copy(
                             tier1Phase = Tier1Phase.QUICK_SYNC,
@@ -483,37 +578,69 @@ class TwoTierIndexManager(
 
                     // ================= STAGE 1: Hot User Storage (/storage/...) + Recent 30-day Docs (< 1s target) =================
                     val stage1StartMs = System.currentTimeMillis()
-                    val hotTrackedDirs = LinkedHashMap<String, Long>(1024)
-                    for ((dirPath, savedMtime) in db.getTrackedStorageDirectories()) {
-                        val name = dirPath.substringAfterLast('/')
-                        if (!filter.shouldSkipTier1Path(dirPath, name, isDir = true, mode = mode)) {
-                            hotTrackedDirs[dirPath] = savedMtime
+                    fun buildHotTrackedDirs(targetMode: AccessMode): LinkedHashMap<String, Long> {
+                        val dirs = LinkedHashMap<String, Long>(1024)
+                        for ((dirPath, savedMtime) in db.getTrackedStorageDirectories()) {
+                            if (targetMode == AccessMode.NORMAL && isRestrictedAndroidStorageDir(dirPath)) continue
+                            val name = dirPath.substringAfterLast('/')
+                            if (!filter.shouldSkipTier1Path(dirPath, name, isDir = true, mode = targetMode)) {
+                                dirs[dirPath] = savedMtime
+                            }
                         }
-                    }
-                    for (r in storageRoots) {
-                        val name = r.substringAfterLast('/')
-                        if (!filter.shouldSkipTier1Path(r, name, isDir = true, mode = mode)) {
-                            hotTrackedDirs[r] = storageRootSnapshots[r] ?: hotTrackedDirs[r] ?: -1L
+                        for (r in storageRoots) {
+                            val name = r.substringAfterLast('/')
+                            if (!filter.shouldSkipTier1Path(r, name, isDir = true, mode = targetMode)) {
+                                dirs[r] = storageRootSnapshots[r] ?: dirs[r] ?: -1L
+                            }
                         }
+                        return dirs
                     }
 
-                    val stage1Res = syncDirectorySubset(
-                        trackedDirs = hotTrackedDirs,
-                        snapshotRoots = storageRoots,
-                        rootSnapshots = storageRootSnapshots,
-                        mode = mode,
-                        includeData = includeData,
-                        filter = filter,
-                        provider = provider,
-                        progressPrefix = "用户目录同步中："
-                    )
+                    val stage1Res = try {
+                        syncDirectorySubset(
+                            trackedDirs = buildHotTrackedDirs(stage1Mode),
+                            snapshotRoots = storageRoots,
+                            rootSnapshots = storageRootSnapshots,
+                            mode = stage1Mode,
+                            includeData = includeData && stage1Mode == AccessMode.ROOT,
+                            filter = filter,
+                            provider = stage1Provider,
+                            progressPrefix = "用户目录同步中："
+                        )
+                    } catch (t: Throwable) {
+                        if (t is CancellationException) throw t
+                        val normalFallback = if (silentIfUnavailable && stage1Mode != AccessMode.NORMAL) {
+                            providerResolver(AccessMode.NORMAL).takeIf {
+                                it !== stage1Provider && it.checkAvailability() is ModeAvailability.Ready
+                            }
+                        } else null
+                        if (normalFallback == null) throw t
+                        stage1Mode = AccessMode.NORMAL
+                        stage1Provider = normalFallback
+                        syncDirectorySubset(
+                            trackedDirs = buildHotTrackedDirs(AccessMode.NORMAL),
+                            snapshotRoots = storageRoots,
+                            rootSnapshots = storageRootSnapshots,
+                            mode = AccessMode.NORMAL,
+                            includeData = false,
+                            filter = filter,
+                            provider = normalFallback,
+                            progressPrefix = "用户目录同步中："
+                        )
+                    }
                     changedCount += stage1Res.changedCount
                     removedCount += stage1Res.removedCount
 
                     // Check Top-1000 most recently modified tracked Tier-2 documents for in-place content edits (< 5ms)
-                    val recentDocs = db.getRecentTrackedDocFiles(sinceMtimeMs = 0L, limit = RECENT_DOC_CHECK_LIMIT)
+                    val recentDocs = db.getRecentTrackedDocFiles(sinceMtimeMs = 0L, limit = RECENT_DOC_CHECK_LIMIT).let { all ->
+                        if (stage1Mode == AccessMode.NORMAL) {
+                            all.filterNot { isRestrictedAndroidStorageDir(it.path) || it.path.startsWith("/data/") }
+                        } else {
+                            all
+                        }
+                    }
                     if (recentDocs.isNotEmpty()) {
-                        val docMtimes = provider.statPaths(recentDocs.map { it.path })
+                        val docMtimes = stage1Provider.statPaths(recentDocs.map { it.path })
                         val staleDocs = recentDocs.filter { doc ->
                             val live = docMtimes[doc.path]
                             live != null && live != doc.mtime
@@ -525,7 +652,7 @@ class TwoTierIndexManager(
                                 if (idx <= 0) "/" else it.path.substring(0, idx)
                             }.distinct()
                             val refreshedEntries = ArrayList<FileUpsertEntry>(staleDocs.size)
-                            provider.listDirectChildren(staleParents, filter) { batch ->
+                            stage1Provider.listDirectChildren(staleParents, filter) { batch ->
                                 for (r in batch) {
                                     if (r.path in staleByPath) {
                                         refreshedEntries.add(r.toUpsertEntry(filter))
@@ -566,7 +693,8 @@ class TwoTierIndexManager(
                     }
                     val runStage3 = mode == AccessMode.ROOT && (includeRootOther || rebootDetected)
 
-                    val hasFollowUpStages = includeData || runStage3
+                    val usedFallbackNormal = stage1Mode != mode
+                    val hasFollowUpStages = !hotStorageOnly && !usedFallbackNormal && (includeData || runStage3)
                     if (!hasFollowUpStages) {
                         val elapsed = (System.currentTimeMillis() - startMs).coerceAtLeast(1L)
                         val updatedStats = db.getStats()
@@ -588,8 +716,12 @@ class TwoTierIndexManager(
                         }
                         finishTier1JobIfMatching(currentCoroutineContext()[Job], recordCooldown = true)
                         hotStageDone?.complete(Unit)
+                        if (stage1Mutated) {
+                            emitIndexMutated(alsoNotifyRoots = false)
+                        }
                     } else {
                         // Publish Stage 1 completion immediately so search & picker see fresh user files right away!
+                        recordHotSyncCompleted()
                         val s1Stats = db.getStats()
                         val nextStageHint = when {
                             includeData -> "后台继续校验 /data…"
@@ -613,6 +745,9 @@ class TwoTierIndexManager(
                         }
                         // Unblock foreground / SAF waiters right after Stage 1 (< 1s)!
                         hotStageDone?.complete(Unit)
+                        if (stage1Mutated) {
+                            emitIndexMutated(alsoNotifyRoots = false)
+                        }
 
                         var totalChecked = stage1Res.checkedDirs
                         var tailMutated = false
@@ -642,7 +777,7 @@ class TwoTierIndexManager(
                                 mode = mode,
                                 includeData = true,
                                 filter = filter,
-                                provider = provider,
+                                provider = primaryProvider,
                                 progressPrefix = "后台校验 /data："
                             )
                             val stage2Mutated = stage2Res.changedCount > 0 || stage2Res.removedCount > 0
@@ -693,7 +828,7 @@ class TwoTierIndexManager(
                                 mode = mode,
                                 includeData = includeData,
                                 filter = filter,
-                                provider = provider,
+                                provider = primaryProvider,
                                 progressPrefix = "校验 / 其余分区："
                             )
                             val stage3Mutated = stage3Res.changedCount > 0 || stage3Res.removedCount > 0
@@ -719,7 +854,7 @@ class TwoTierIndexManager(
                         } else {
                             "增量同步完成：更新 $changedCount / 清理 $removedCount 项（$timingSummary）"
                         }
-                        finishTier1JobIfMatching(currentCoroutineContext()[Job], recordCooldown = true)
+                        finishTier1JobIfMatching(currentCoroutineContext()[Job], recordCooldown = false)
                         _progress.update { cur ->
                             cur.copy(
                                 tier1Phase = Tier1Phase.IDLE,
@@ -730,6 +865,9 @@ class TwoTierIndexManager(
                                 syncGeneration = if (tailMutated) cur.syncGeneration + 1L else cur.syncGeneration,
                                 statusMessage = msg
                             )
+                        }
+                        if (tailMutated) {
+                            emitIndexMutated(alsoNotifyRoots = true)
                         }
                     }
                     ensureTier2Running()
@@ -745,6 +883,7 @@ class TwoTierIndexManager(
                             statusMessage = "已取消增量同步"
                         )
                     }
+                    if (mutated) emitIndexMutated(alsoNotifyRoots = false)
                     throw ce
                 } catch (t: Throwable) {
                     hotStageDone?.complete(Unit)
@@ -764,6 +903,7 @@ class TwoTierIndexManager(
                             statusMessage = reason
                         )
                     }
+                    if (mutated) emitIndexMutated(alsoNotifyRoots = false)
                 }
             }
         } catch (ce: CancellationException) {
@@ -772,7 +912,8 @@ class TwoTierIndexManager(
             throw ce
         } finally {
             hotStageDone?.complete(Unit)
-            finishTier1JobIfMatching(currentCoroutineContext()[Job], recordCooldown = !cancelled)
+            finishTier1JobIfMatching(currentCoroutineContext()[Job], recordCooldown = false)
+            schedulePendingHotResyncIfIdle(cancelled)
         }
     }
 
@@ -791,6 +932,7 @@ class TwoTierIndexManager(
                     throw ce
                 } finally {
                     finishTier1JobIfMatching(currentCoroutineContext()[Job], recordCooldown = !cancelled)
+                    schedulePendingHotResyncIfIdle(cancelled)
                 }
             }
             tier1Job = job
@@ -800,6 +942,10 @@ class TwoTierIndexManager(
 
     private suspend fun runFullScanInternal(clearExisting: Boolean) {
         val startMs = System.currentTimeMillis()
+        synchronized(triggerLock) {
+            dirtySinceLastSync = false
+            pendingHotResync = false
+        }
         val settings = settingsRepo.settings.value
         val mode = settings.accessMode
         val provider = providerResolver(mode)
@@ -915,6 +1061,9 @@ class TwoTierIndexManager(
                     syncGeneration = if (mutated) cur.syncGeneration + 1L else cur.syncGeneration,
                     statusMessage = "全盘建库完成：共 ${stats.totalEntries} 项 · ${formatDuration(elapsed)}"
                 )
+            }
+            if (mutated) {
+                emitIndexMutated(alsoNotifyRoots = true)
             }
             ensureTier2Running()
         } catch (ce: CancellationException) {
@@ -1039,6 +1188,9 @@ class TwoTierIndexManager(
                             statusMessage = "就绪 · ${stats.totalEntries} 项 / ${stats.indexedDocs} 正文"
                         )
                     }
+                    if (mutated) {
+                        emitIndexMutated(alsoNotifyRoots = false)
+                    }
                     ensureTier2Running()
                 } catch (ce: CancellationException) {
                     _progress.update { it.copy(tier1Phase = Tier1Phase.IDLE) }
@@ -1130,6 +1282,9 @@ class TwoTierIndexManager(
                             stats = stats,
                             syncGeneration = if (indexedAny) cur.syncGeneration + 1L else cur.syncGeneration
                         )
+                    }
+                    if (indexedAny) {
+                        emitIndexMutated(alsoNotifyRoots = false)
                     }
                 }
 

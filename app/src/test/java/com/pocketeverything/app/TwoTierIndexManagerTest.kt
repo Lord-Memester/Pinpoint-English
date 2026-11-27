@@ -975,4 +975,112 @@ class TwoTierIndexManagerTest {
             assertNull(db.getFileMetaByPath("/data/private.txt"))
         }
     }
+
+    @Test
+    fun `realtime hot refresh skips Stage 2 data scan and queues follow-up hot resync when event arrives mid-Stage2`() = runBlocking {
+        val dbFile = Files.createTempFile("pocket_mgr_rt_hot_", ".db").toFile().apply { deleteOnExit() }
+        val ctx = TestContext()
+        val repo = SettingsRepository(ctx)
+        repo.updateAccessMode(AccessMode.ROOT)
+        repo.updateFilterConfig(repo.settings.value.filterConfig.copy(customExcludedPaths = emptyList()))
+
+        var dlMtime = 1_000L
+        val dataGate = CompletableDeferred<Unit>()
+        val dataStatted = AtomicInteger(0)
+        val mutatedNotifies = CompletableDeferred<Unit>()
+        val downloadFiles = mutableListOf(
+            ScannedFileRecord("/storage/emulated/0/Download/init.pdf", "/storage/emulated/0/Download", "init.pdf", "pdf", 100L, 1_000L, false, AccessMode.ROOT)
+        )
+
+        val rootProvider = FakeProvider(AccessMode.ROOT)
+        rootProvider.statDirsHandler = { dirs ->
+            if ("/data/adb" in dirs || "/data" in dirs) {
+                dataStatted.incrementAndGet()
+                dataGate.await()
+            }
+            buildMap {
+                for (d in dirs) {
+                    when (d) {
+                        "/storage/emulated/0" -> put(d, 1_000L)
+                        "/storage/emulated/0/Download" -> put(d, dlMtime)
+                        "/data", "/data/adb" -> put(d, 1_000L)
+                    }
+                }
+            }
+        }
+        rootProvider.listDirectHandler = { dirs, onDirListed, onBatch ->
+            if ("/storage/emulated/0/Download" in dirs) {
+                onDirListed("/storage/emulated/0/Download")
+                val snap = downloadFiles.toList()
+                onBatch(snap)
+                snap.size
+            } else 0
+        }
+
+        SqliteSearchDatabase(dbFile.absolutePath).use { db ->
+            db.upsertFileBatch(
+                listOf(
+                    FileUpsertEntry("/storage/emulated/0/Download", "/storage/emulated/0", "Download", "", 0L, 1_000L, true, AccessMode.ROOT, false, Tier2Status.NOT_APPLICABLE),
+                    FileUpsertEntry("/storage/emulated/0/Download/init.pdf", "/storage/emulated/0/Download", "init.pdf", "pdf", 100L, 1_000L, false, AccessMode.ROOT, false, Tier2Status.NOT_APPLICABLE),
+                    FileUpsertEntry("/data/adb", "/data", "adb", "", 0L, 1_000L, true, AccessMode.ROOT, false, Tier2Status.NOT_APPLICABLE)
+                )
+            )
+            db.saveDirSnapshots(mapOf("/storage/emulated/0" to 1_000L, "/data" to 1_000L), AccessMode.ROOT)
+            repo.markFullScanCompleted(1_000L)
+
+            val mgr = TwoTierIndexManager(
+                context = ctx,
+                db = db,
+                settingsRepo = repo,
+                providerResolver = { rootProvider },
+                storageRootsResolver = { listOf("/storage/emulated/0") },
+                bootCountProvider = { 1 },
+                onIndexMutated = {
+                    if (db.search("mid_stage2.pdf").items.isNotEmpty()) {
+                        mutatedNotifies.complete(Unit)
+                    }
+                }
+            )
+
+            // 1. Realtime monitor hotStorageOnly=true must NOT touch /data in Root mode
+            dataGate.complete(Unit)
+            mgr.startQuickHotDirsRefresh(silentIfUnavailable = true, hotStorageOnly = true).join()
+            assertEquals("Realtime hotStorageOnly refresh must skip Stage 2 /data", 0, dataStatted.get())
+
+            // 2. While a foreground sync is stuck in Stage 2 /data, a new file arrives in /storage/emulated/0/Download:
+            //    pendingHotResync queues an automatic hot pass instead of dropping the event!
+            val slowDataGate = CompletableDeferred<Unit>()
+            rootProvider.statDirsHandler = { dirs ->
+                if ("/data/adb" in dirs || "/data" in dirs) {
+                    dataStatted.incrementAndGet()
+                    slowDataGate.await()
+                }
+                buildMap {
+                    for (d in dirs) {
+                        when (d) {
+                            "/storage/emulated/0" -> put(d, 1_000L)
+                            "/storage/emulated/0/Download" -> put(d, dlMtime)
+                            "/data", "/data/adb" -> put(d, 1_000L)
+                        }
+                    }
+                }
+            }
+
+            val fgJob = mgr.triggerForegroundSync(minIntervalMs = 0L, maxWaitMs = 5_000L)
+            assertNotNull(fgJob)
+            assertTrue("Foreground sync should still be active in Stage 2 /data", fgJob!!.isActive)
+
+            // New file created in Download while Stage 2 /data is running
+            dlMtime = 2_000L
+            downloadFiles.add(
+                ScannedFileRecord("/storage/emulated/0/Download/mid_stage2.pdf", "/storage/emulated/0/Download", "mid_stage2.pdf", "pdf", 512L, dlMtime, false, AccessMode.ROOT)
+            )
+            mgr.markExternalFsDirty()
+            mgr.startQuickHotDirsRefresh(silentIfUnavailable = true, hotStorageOnly = true)
+
+            slowDataGate.complete(Unit)
+            withTimeout(5_000L) { mutatedNotifies.await() }
+            assertEquals(1, db.search("mid_stage2.pdf").items.size)
+        }
+    }
 }

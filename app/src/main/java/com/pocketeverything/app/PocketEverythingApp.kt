@@ -3,13 +3,19 @@ package com.pocketeverything.app
 import android.app.Application
 import com.pocketeverything.app.di.AppContainer
 import com.pocketeverything.app.indexer.IncrementalSyncWorker
+import com.pocketeverything.app.picker.PinpointDocumentsProvider
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.topjohnwu.superuser.Shell
 
 class PocketEverythingApp : Application() {
 
-    lateinit var container: AppContainer
-        private set
+    @Volatile
+    private var _container: AppContainer? = null
+
+    val container: AppContainer
+        get() = _container ?: synchronized(this) {
+            _container ?: AppContainer(this).also { _container = it }
+        }
 
     override fun onCreate() {
         super.onCreate()
@@ -21,7 +27,10 @@ class PocketEverythingApp : Application() {
         )
         PDFBoxResourceLoader.init(applicationContext)
 
-        container = AppContainer(this)
+        val initialized = container
         IncrementalSyncWorker.schedule(this)
+        if (initialized.settingsRepository.settings.value.systemFilePickerEnabled) {
+            PinpointDocumentsProvider.notifyRootsChanged(this)
+        }
     }
 }

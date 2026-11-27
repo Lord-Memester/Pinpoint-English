@@ -1475,8 +1475,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             Shizuku.removeBinderReceivedListener(shizukuBinderListener)
             Shizuku.removeBinderDeadListener(shizukuBinderDeadListener)
         }
-        container.shizukuProvider.unbind()
-        container.rootProvider.unbind()
         super.onCleared()
     }
 

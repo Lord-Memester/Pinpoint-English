@@ -399,10 +399,16 @@ class PinpointDocumentsProvider : DocumentsProvider() {
 
         val authority = "${ctx.packageName}.documents"
         val notifyUri = DocumentsContract.buildChildDocumentsUri(authority, parentDocumentId)
+        val waitMs = if (parsed is PinpointDocId.Root && runCatching { db.getStats().totalEntries > 0L }.getOrDefault(false)) {
+            0L
+        } else {
+            PROVIDER_SYNC_MAX_WAIT_MS
+        }
         syncBeforeQuery(
             ctx = ctx,
             container = container,
             notifyUri = notifyUri,
+            maxWaitMs = waitMs,
             alsoNotifyRoot = parsed is PinpointDocId.Root
         )
 
@@ -487,7 +493,12 @@ class PinpointDocumentsProvider : DocumentsProvider() {
         val container = requireContainer()
         val authority = "${ctx.packageName}.documents"
         val notifyUri = DocumentsContract.buildRecentDocumentsUri(authority, rootId)
-        syncBeforeQuery(ctx = ctx, container = container, notifyUri = notifyUri)
+        syncBeforeQuery(
+            ctx = ctx,
+            container = container,
+            notifyUri = notifyUri,
+            maxWaitMs = PROVIDER_RECENTS_SYNC_MAX_WAIT_MS
+        )
 
         val cols = PinpointDocContract.resolveDocumentProjection(projection)
         val cursor = MatrixCursor(cols)
@@ -546,12 +557,14 @@ class PinpointDocumentsProvider : DocumentsProvider() {
         ctx: Context,
         container: AppContainer,
         notifyUri: Uri,
+        maxWaitMs: Long = PROVIDER_SYNC_MAX_WAIT_MS,
         alsoNotifyRoot: Boolean = false
     ) {
         val appCtx = ctx.applicationContext ?: ctx
         val authority = "${appCtx.packageName}.documents"
         syncIndexForProviderQuery(
             indexManager = container.indexManager,
+            maxWaitMs = maxWaitMs,
             onDeferredChange = {
                 val cr = appCtx.contentResolver ?: return@syncIndexForProviderQuery
                 runCatching {
@@ -604,6 +617,32 @@ class PinpointDocumentsProvider : DocumentsProvider() {
 
     companion object {
         const val PROVIDER_SYNC_MAX_WAIT_MS = 1_200L
+        const val PROVIDER_RECENTS_SYNC_MAX_WAIT_MS = 450L
+
+        fun notifyRootsChanged(context: Context) {
+            val appCtx = context.applicationContext ?: context
+            val cr = appCtx.contentResolver ?: return
+            val authority = "${appCtx.packageName}.documents"
+            runCatching {
+                cr.notifyChange(DocumentsContract.buildRootsUri(authority), null)
+            }
+        }
+
+        fun notifyIndexChanged(context: Context, alsoNotifyRoots: Boolean = false) {
+            val appCtx = context.applicationContext ?: context
+            val cr = appCtx.contentResolver ?: return
+            val authority = "${appCtx.packageName}.documents"
+            runCatching {
+                cr.notifyChange(Uri.parse("content://$authority/document"), null)
+                cr.notifyChange(DocumentsContract.buildChildDocumentsUri(authority, PinpointDocId.ROOT_DOC_ID), null)
+                cr.notifyChange(DocumentsContract.buildChildDocumentsUri(authority, PinpointDocId.RECENT_DOC_ID), null)
+                cr.notifyChange(DocumentsContract.buildRecentDocumentsUri(authority, PinpointDocContract.ROOT_ID), null)
+                cr.notifyChange(Uri.parse("content://$authority/root/${PinpointDocContract.ROOT_ID}/search"), null)
+                if (alsoNotifyRoots) {
+                    cr.notifyChange(DocumentsContract.buildRootsUri(authority), null)
+                }
+            }
+        }
 
         internal fun syncIndexForProviderQuery(
             indexManager: TwoTierIndexManager,

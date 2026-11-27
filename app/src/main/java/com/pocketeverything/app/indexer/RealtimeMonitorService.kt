@@ -14,6 +14,7 @@ import android.os.FileObserver
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.SystemClock
 import android.provider.MediaStore
 import androidx.core.app.NotificationCompat
 import com.pocketeverything.app.MainActivity
@@ -42,6 +43,7 @@ class RealtimeMonitorService : Service() {
     private val observers = mutableListOf<FileObserver>()
     private var mediaObserver: ContentObserver? = null
     private var debounceJob: Job? = null
+    private var firstPendingEventMs: Long = 0L
 
     override fun onCreate() {
         super.onCreate()
@@ -118,11 +120,29 @@ class RealtimeMonitorService : Service() {
     }
 
     private fun scheduleDebouncedSync() {
-        debounceJob?.cancel()
-        debounceJob = scope.launch {
-            delay(2500L)
-            val app = applicationContext as? PocketEverythingApp ?: return@launch
-            app.container.indexManager.startQuickHotDirsRefresh()
+        val app = applicationContext as? PocketEverythingApp
+        app?.container?.indexManager?.markExternalFsDirty()
+
+        val now = SystemClock.elapsedRealtime()
+        synchronized(this) {
+            val active = debounceJob?.isActive == true
+            if (!active) {
+                firstPendingEventMs = now
+            } else if (now - firstPendingEventMs >= MAX_DEBOUNCE_WAIT_MS) {
+                return
+            }
+            debounceJob?.cancel()
+            debounceJob = scope.launch {
+                delay(DEBOUNCE_MS)
+                synchronized(this@RealtimeMonitorService) {
+                    firstPendingEventMs = 0L
+                }
+                val targetApp = applicationContext as? PocketEverythingApp ?: return@launch
+                targetApp.container.indexManager.startQuickHotDirsRefresh(
+                    silentIfUnavailable = true,
+                    hotStorageOnly = true
+                )
+            }
         }
     }
 
@@ -159,6 +179,8 @@ class RealtimeMonitorService : Service() {
     companion object {
         private const val CHANNEL_ID = "pocket_monitor_channel"
         private const val NOTIFICATION_ID = 1001
+        private const val DEBOUNCE_MS = 1_000L
+        private const val MAX_DEBOUNCE_WAIT_MS = 3_000L
 
         fun start(context: Context) {
             val intent = Intent(context, RealtimeMonitorService::class.java)
