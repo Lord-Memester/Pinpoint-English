@@ -135,7 +135,7 @@ class FilePreviewLoader(
 
     private fun loadFolder(item: SearchResultItem): PreviewContent.Folder {
         val children = db.listChildren(item.path, limit = 250)
-        val note = if (children.size >= 250) "目录内容较多，仅展示前 250 项" else null
+        val note = if (children.size >= 250) "This directory contains many items. Showing the first 250." else null
         return PreviewContent.Folder(children = children, statusNote = note)
     }
 
@@ -175,7 +175,7 @@ class FilePreviewLoader(
                 }
             }.getOrElse { err ->
                 val isEncrypted = err is SecurityException || (err.message?.contains("password", ignoreCase = true) == true)
-                textNote = if (isEncrypted) "PDF 已加密，无法直接渲染页面" else (textNote ?: "页面渲染失败")
+                textNote = if (isEncrypted) "PDF is encrypted and its pages cannot be rendered directly." else (textNote ?: "Page rendering failed")
                 0
             }
         } else {
@@ -183,7 +183,7 @@ class FilePreviewLoader(
         }
 
         if (pageCount == 0 && textContent == null) {
-            return loadBinaryHex(item, provider, reason = textNote ?: "无法渲染此 PDF，已显示文件头十六进制信息")
+            return loadBinaryHex(item, provider, reason = textNote ?: "Unable to render this PDF. Showing hexadecimal data from the file header.")
         }
 
         val ranges = if (!textContent.isNullOrEmpty() && rules.isNotEmpty()) {
@@ -230,21 +230,21 @@ class FilePreviewLoader(
                     val ranges = SnippetHighlighter.findMatchRangesForRules(result.text, rules, maxMatches = 500)
                     PreviewContent.Text(text = result.text, matchRanges = ranges)
                 }
-                else -> loadBinaryHex(item, provider, reason = "无法解析 DOCX 文本结构，已显示文件头信息")
+                else -> loadBinaryHex(item, provider, reason = "Unable to parse the DOCX text structure. Showing file header information.")
             }
         }
 
         // Plain text / logs / configs / source code: safely read up to 2 MB preview slice even for huge logs.
         val bytes = readSampleBytes(item, provider, MAX_TEXT_PREVIEW_BYTES.toLong())
         if (bytes == null) {
-            return loadBinaryHex(item, provider, reason = "无法读取文件内容")
+            return loadBinaryHex(item, provider, reason = "Unable to read file contents")
         }
         if (bytes.isEmpty()) {
-            return PreviewContent.Text(text = "", matchRanges = emptyList(), statusNote = "空文件")
+            return PreviewContent.Text(text = "", matchRanges = emptyList(), statusNote = "Empty file")
         }
         val decoded = TxtMdExtractor.decodeSmart(bytes)
         val truncatedNote = if (item.size > MAX_TEXT_PREVIEW_BYTES) {
-            "文件较大，仅展示前 ${MAX_TEXT_PREVIEW_BYTES / (1024 * 1024)} MB 内容"
+            "File is large. Showing only the first ${MAX_TEXT_PREVIEW_BYTES / (1024 * 1024)} MB."
         } else {
             null
         }
@@ -260,17 +260,17 @@ class FilePreviewLoader(
     private suspend fun loadImageOrFallback(item: SearchResultItem): PreviewContent {
         val provider = providerResolver(item.accessMode)
         if (item.size > MAX_IMAGE_BYTES) {
-            return loadBinaryHex(item, provider, reason = "图片超过 32 MB 预览上限，建议使用系统相册打开")
+            return loadBinaryHex(item, provider, reason = "Image exceeds the 32 MB preview limit. Open it with the system gallery instead.")
         }
         val bytes = readSampleBytes(item, provider, MAX_IMAGE_BYTES)
         if (bytes == null || bytes.isEmpty()) {
-            return loadBinaryHex(item, provider, reason = "无法读取图片数据")
+            return loadBinaryHex(item, provider, reason = "Unable to read image data")
         }
 
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
-            return loadBinaryHex(item, provider, reason = "图片格式不受内置解码器支持")
+            return loadBinaryHex(item, provider, reason = "Image format is not supported by the built-in decoder")
         }
 
         val sampleSize = computeInSampleSize(bounds.outWidth, bounds.outHeight, MAX_IMAGE_DIMENSION)
@@ -283,7 +283,7 @@ class FilePreviewLoader(
         }.getOrNull()
 
         return if (bitmap != null) {
-            val note = if (sampleSize > 1) "已按 1:$sampleSize 采样预览（原图 ${bounds.outWidth}×${bounds.outHeight}）" else null
+            val note = if (sampleSize > 1) "Preview sampled at 1:$sampleSize (original image: ${bounds.outWidth}×${bounds.outHeight})" else null
             PreviewContent.Image(
                 bitmap = bitmap,
                 originalWidth = bounds.outWidth,
@@ -291,7 +291,7 @@ class FilePreviewLoader(
                 statusNote = note
             )
         } else {
-            loadBinaryHex(item, provider, reason = "图片解码失败")
+            loadBinaryHex(item, provider, reason = "Image decoding failed")
         }
     }
 
@@ -305,10 +305,10 @@ class FilePreviewLoader(
 
         return if (parsed != null && parsed.first.isNotEmpty()) {
             val (entries, total, truncated) = parsed
-            val note = if (truncated) "压缩包条目较多，仅展示前 $MAX_ARCHIVE_ENTRIES 项" else null
+            val note = if (truncated) "Archive contains many entries. Showing the first $MAX_ARCHIVE_ENTRIES." else null
             PreviewContent.Archive(entries = entries, totalCount = total, truncated = truncated, statusNote = note)
         } else {
-            loadBinaryHex(item, provider, reason = "压缩包读取失败或格式非标准 ZIP")
+            loadBinaryHex(item, provider, reason = "Failed to read archive, or the file is not a standard ZIP archive.")
         }
     }
 
@@ -328,7 +328,7 @@ class FilePreviewLoader(
                 artist = null,
                 mimeType = null,
                 bitrate = 0L,
-                statusNote = "受限目录大体积媒体暂不支持提取首帧，请点击下方按钮播放"
+                statusNote = "Extracting a thumbnail from large media files in restricted directories is not supported. Tap the button below to play the file."
             )
         }
 
@@ -364,7 +364,7 @@ class FilePreviewLoader(
                 bitrate = bitrate
             )
         } catch (_: Throwable) {
-            loadBinaryHex(item, provider, reason = "媒体元信息解析失败，建议使用系统播放器打开")
+            loadBinaryHex(item, provider, reason = "Failed to read media metadata. Open the file with the system media player.")
         } finally {
             runCatching { retriever.release() }
         }
@@ -385,9 +385,9 @@ class FilePreviewLoader(
             val text = TxtMdExtractor.decodeSmart(fullBytes)
             val ranges = SnippetHighlighter.findMatchRangesForRules(text, rules, maxMatches = 500)
             val note = buildString {
-                append("自动识别为文本")
+                append("Automatically identified as text")
                 if (item.size > MAX_TEXT_PREVIEW_BYTES) {
-                    append(" · 仅展示前 ${MAX_TEXT_PREVIEW_BYTES / (1024 * 1024)} MB")
+                    append(" · showing only the first ${MAX_TEXT_PREVIEW_BYTES / (1024 * 1024)} MB")
                 }
             }
             return PreviewContent.Text(
@@ -408,7 +408,7 @@ class FilePreviewLoader(
     ): PreviewContent.BinaryHex {
         val bytes = preRead ?: readSampleBytes(item, provider, HEX_INSPECT_BYTES.toLong()) ?: ByteArray(0)
         val slice = if (bytes.size > HEX_INSPECT_BYTES) bytes.copyOf(HEX_INSPECT_BYTES) else bytes
-        val magic = if (slice.isEmpty()) "空文件或无读取权限" else detectMagicSignature(slice, item.ext)
+        val magic = if (slice.isEmpty()) "Empty file or read permission unavailable" else detectMagicSignature(slice, item.ext)
         val dump = if (slice.isEmpty()) "" else formatHexDump(slice)
         return PreviewContent.BinaryHex(
             magicSignature = magic,
@@ -588,25 +588,25 @@ class FilePreviewLoader(
         fun detectMagicSignature(bytes: ByteArray, ext: String): String {
             if (bytes.size >= 8) {
                 val header = String(bytes, 0, minOf(bytes.size, 16), Charsets.ISO_8859_1)
-                if (header.startsWith("SQLite format 3")) return "SQLite 数据库"
-                if (header.startsWith("%PDF-")) return "PDF 文档"
+                if (header.startsWith("SQLite format 3")) return "SQLite database"
+                if (header.startsWith("%PDF-")) return "PDF document"
             }
             if (bytes.size >= 4) {
                 val b0 = bytes[0].toInt() and 0xFF
                 val b1 = bytes[1].toInt() and 0xFF
                 val b2 = bytes[2].toInt() and 0xFF
                 val b3 = bytes[3].toInt() and 0xFF
-                if (b0 == 0x7F && b1 == 0x45 && b2 == 0x4C && b3 == 0x46) return "ELF 原生二进制 / 动态库"
-                if (b0 == 0xD0 && b1 == 0xCF && b2 == 0x11 && b3 == 0xE0) return "Microsoft OLE2 复合文档 (.doc / .xls / .ppt)"
-                if (b0 == 0x50 && b1 == 0x4B && (b2 == 0x03 || b2 == 0x05)) return "ZIP / OpenXML 压缩容器"
-                if (b0 == 0x64 && b1 == 0x65 && b2 == 0x78 && b3 == 0x0A) return "Android DEX 字节码"
-                if (b0 == 0x4D && b1 == 0x5A) return "PE / Windows 可执行文件"
-                if (b0 == 0x1F && b1 == 0x8B) return "GZIP 压缩数据"
-                if (b0 == 0x37 && b1 == 0x7A && b2 == 0xBC && b3 == 0xAF) return "7-Zip 压缩归档"
-                if (b0 == 0x52 && b1 == 0x61 && b2 == 0x72 && b3 == 0x21) return "RAR 压缩归档"
+                if (b0 == 0x7F && b1 == 0x45 && b2 == 0x4C && b3 == 0x46) return "ELF native binary / shared library"
+                if (b0 == 0xD0 && b1 == 0xCF && b2 == 0x11 && b3 == 0xE0) return "Microsoft OLE2 compound document (.doc / .xls / .ppt)"
+                if (b0 == 0x50 && b1 == 0x4B && (b2 == 0x03 || b2 == 0x05)) return "ZIP / OpenXML archive"
+                if (b0 == 0x64 && b1 == 0x65 && b2 == 0x78 && b3 == 0x0A) return "Android DEX bytecode"
+                if (b0 == 0x4D && b1 == 0x5A) return "PE / Windows executable"
+                if (b0 == 0x1F && b1 == 0x8B) return "GZIP compressed data"
+                if (b0 == 0x37 && b1 == 0x7A && b2 == 0xBC && b3 == 0xAF) return "7-Zip archive"
+                if (b0 == 0x52 && b1 == 0x61 && b2 == 0x72 && b3 == 0x21) return "RAR archive"
             }
             val cleanExt = ext.uppercase(Locale.US).ifBlank { "BIN" }
-            return "$cleanExt 二进制文件"
+            return "$cleanExt binary file"
         }
 
         fun formatHexDump(bytes: ByteArray): String {

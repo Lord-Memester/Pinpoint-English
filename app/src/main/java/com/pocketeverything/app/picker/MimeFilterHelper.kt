@@ -164,18 +164,18 @@ object MimeFilterHelper {
     }
 
     fun describeAcceptedMimes(acceptedMimes: Set<String>): String {
-        if (acceptedMimes.isEmpty()) return "全部格式"
+        if (acceptedMimes.isEmpty()) return "All file types"
         return when {
-            acceptedMimes == setOf("image/*") -> "仅图片"
-            acceptedMimes == setOf("video/*") -> "仅视频"
-            acceptedMimes == setOf("audio/*") -> "仅音频"
-            acceptedMimes == setOf("text/*") -> "仅文本"
-            acceptedMimes == setOf("application/pdf") -> "仅 PDF"
+            acceptedMimes == setOf("image/*") -> "Images only"
+            acceptedMimes == setOf("video/*") -> "Videos only"
+            acceptedMimes == setOf("audio/*") -> "Audio only"
+            acceptedMimes == setOf("text/*") -> "Text only"
+            acceptedMimes == setOf("application/pdf") -> "PDF only"
             acceptedMimes.size == 1 -> {
                 val sub = acceptedMimes.first().substringAfter('/').uppercase(Locale.ROOT)
-                if (sub.length <= 12) "仅 $sub" else "限定格式"
+                if (sub.length <= 12) "$sub only" else "Restricted file types"
             }
-            else -> "限定格式 (${acceptedMimes.size})"
+            else -> "Restricted file types (${acceptedMimes.size})"
         }
     }
 }

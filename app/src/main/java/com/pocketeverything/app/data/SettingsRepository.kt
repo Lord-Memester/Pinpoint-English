@@ -11,9 +11,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 enum class ThemeMode(val code: Int, val label: String) {
-    SYSTEM(0, "跟随系统"),
-    LIGHT(1, "白天"),
-    DARK(2, "黑夜");
+    SYSTEM(0, "Follow system"),
+    LIGHT(1, "Light"),
+    DARK(2, "Dark");
 
     companion object {
         fun fromCode(code: Int): ThemeMode = entries.firstOrNull { it.code == code } ?: SYSTEM
@@ -21,12 +21,12 @@ enum class ThemeMode(val code: Int, val label: String) {
 }
 
 enum class ThemeAccent(val code: Int, val label: String) {
-    SKY(0, "晴空蓝"),
-    SAGE(1, "莫奈森绿"),
-    ROSE(2, "樱花雾粉"),
-    AMBER(3, "落日琥珀"),
-    VIOLET(4, "极光鸢尾"),
-    MONO(5, "极简石墨");
+    SKY(0, "Clear sky blue"),
+    SAGE(1, "Monet sage"),
+    ROSE(2, "Cherry blossom pink"),
+    AMBER(3, "Sunset amber"),
+    VIOLET(4, "Aurora iris"),
+    MONO(5, "Minimal graphite");
 
     companion object {
         fun fromCode(code: Int): ThemeAccent = entries.firstOrNull { it.code == code } ?: SKY

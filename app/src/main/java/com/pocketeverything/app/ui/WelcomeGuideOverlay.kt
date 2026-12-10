@@ -72,23 +72,23 @@ fun WelcomeGuideOverlay(
     var stepIndex by remember { mutableIntStateOf(0) }
     val steps = listOf(
         GuideStep(
-            title = "欢迎使用 Pinpoint",
-            body = "离线秒搜设备上的文件名、目录以及 TXT / MD / DOCX / PDF 正文内容，支持任意中文片段毫秒命中。",
+            title = "Welcome to Pinpoint",
+            body = "Search file names, directories, and TXT / MD / DOCX / PDF contents offline in milliseconds, including partial matches in Chinese text.",
             target = targets.searchField
         ),
         GuideStep(
-            title = "一次选定模式，日常全自动增量",
-            body = "普通模式仅公开 /sdcard；Shizuku 可穿透 /Android/data 与 /obb；Root 支持全盘（默认跳过高噪 /data，按需勾选）。首次建库后，每次打开与开机都会自动增量更新全部用户目录。",
+            title = "Choose an access mode once; incremental updates run automatically",
+            body = "Normal mode scans shared storage only. Shizuku can access /Android/data and /obb without root. Root mode can scan the entire device (noisy /data paths are skipped by default and can be included selectively). After the initial index is built, user directories are incrementally updated on app launch and device startup.",
             target = targets.modePill
         ),
         GuideStep(
-            title = "范围筛选与即时预览",
-            body = "横向标签可筛选文件夹、文件或文档格式；点击任意文件或文件夹即可应用内快速预览，长按查看详细属性。",
+            title = "Scope filters & instant previews",
+            body = "Use the horizontal tabs to filter folders, files, or document formats. Tap a file or folder for an in-app preview, or long-press it to view details.",
             target = targets.scopePills
         ),
         GuideStep(
-            title = "进阶语法与快捷按钮",
-            body = "点击问号查看完整语法规范（逻辑运算、通配符、严格正则及属性限定）并可一键试搜。",
+            title = "Advanced query syntax & shortcuts",
+            body = "Tap the question-mark icon to view the query syntax guide (Boolean operators, wildcards, strict regular expressions, and attribute filters), with one-tap example searches.",
             target = targets.helpButton
         )
     )
@@ -201,12 +201,12 @@ fun WelcomeGuideOverlay(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     TextButton(onClick = onFinish) {
-                        Text("跳过")
+                        Text("Skip")
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (stepIndex > 0) {
                             TextButton(onClick = { stepIndex-- }) {
-                                Text("上一步")
+                                Text("Previous")
                             }
                         }
                         Button(
@@ -218,7 +218,7 @@ fun WelcomeGuideOverlay(
                                 }
                             }
                         ) {
-                            Text(if (stepIndex < steps.lastIndex) "下一步" else "开始使用")
+                            Text(if (stepIndex < steps.lastIndex) "Next" else "Get started")
                         }
                     }
                 }

@@ -4,19 +4,19 @@ package com.pocketeverything.app.filter
  * Root-mode `/data` scan presets fused directly into `customExcludedPaths` prefixes.
  */
 enum class RootDataScope(val label: String) {
-    EXCLUDE_ALL("跳过 /data"),
-    EXCLUDE_PRIVATE("排除应用私有区"),
-    INCLUDE_ALL("全含 /data")
+    EXCLUDE_ALL("Skip /data"),
+    EXCLUDE_PRIVATE("Exclude app-private data"),
+    INCLUDE_ALL("Include all of /data")
 }
 
 /**
  * Ordering dimensions for Tier-2 background document content extraction.
  */
 enum class Tier2PriorityRule(val code: String, val label: String) {
-    USER_DIRS_FIRST("user_dirs", "常用个人目录优先"),
-    MTIME_DESC("mtime_desc", "最近修改时间优先"),
-    FAST_FORMAT_FIRST("fast_format", "文本格式优先 (TXT > DOCX > PDF)"),
-    SMALL_SIZE_FIRST("small_first", "小文件快速优先");
+    USER_DIRS_FIRST("user_dirs", "Common user directories first"),
+    MTIME_DESC("mtime_desc", "Most recently modified first"),
+    FAST_FORMAT_FIRST("fast_format", "Text formats first (TXT > DOCX > PDF)"),
+    SMALL_SIZE_FIRST("small_first", "Smaller files first");
 
     companion object {
         fun fromCode(code: String): Tier2PriorityRule? = entries.firstOrNull { it.code == code }

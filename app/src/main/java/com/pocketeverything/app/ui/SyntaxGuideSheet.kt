@@ -34,11 +34,11 @@ fun SyntaxGuideSheet(
     onDismiss: () -> Unit
 ) {
     val formalRules = listOf(
-        "逻辑组合" to "空格表示与 (AND)；| 或 OR 表示或；前置 - 或 ! 表示排除；支持 (...) 分组",
-        "精确与通配" to "\"短语\" 精确匹配含空格/标点文本；* 匹配任意长度字符，? 匹配单个字符（文件名严格全串锚定）",
-        "严格正则" to "regex:模式、re:模式 或 /模式/（默认不区分大小写，cregex: 或 /模式/c 区分大小写）",
-        "字段限定" to "name: 仅匹配文件名；path: 仅匹配路径；content: 或 body: 仅匹配文档正文",
-        "属性过滤" to "ext:扩展名列表（逗号分隔）；type:file 或 type:folder；size:>1m / 100k..10m；dm:today / 7d / 日期区间"
+        "Boolean operators" to "A space means AND; | or OR means OR; prefix - or ! to exclude; grouping with (...) is supported.",
+        "Exact matches & wildcards" to "Use \"phrase\" for exact text including spaces or punctuation. * matches any number of characters; ? matches one character. File-name matching is anchored to the entire name.",
+        "Strict regular expressions" to "Use regex:pattern, re:pattern, or /pattern/ (case-insensitive by default; use cregex: or /pattern/c for case-sensitive matching).",
+        "Field qualifiers" to "name: matches file names only; path: matches paths only; content: or body: matches document contents only.",
+        "Attribute filters" to "ext: comma-separated extensions; type:file or type:folder; size:>1m or 100k..10m; dm:today, 7d, or a date range."
     )
 
     val quickKeys = listOf(
@@ -53,7 +53,7 @@ fun SyntaxGuideSheet(
         "size:>1m",
         "name:*.txt",
         "regex:^\\d{4}.*\\.pdf$",
-        "content:关键词"
+        "content:keyword"
     )
 
     ModalBottomSheet(
@@ -67,7 +67,7 @@ fun SyntaxGuideSheet(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 6.dp)
         ) {
-            Text("搜索语法规范", style = MaterialTheme.typography.titleLarge)
+            Text("Search syntax reference", style = MaterialTheme.typography.titleLarge)
             Spacer(Modifier.height(10.dp))
 
             // 1. Formal complete syntax specification
@@ -103,7 +103,7 @@ fun SyntaxGuideSheet(
             Spacer(Modifier.height(12.dp))
 
             // 2. Interactive shortcut keys and sample query buttons
-            Text("常用前缀按键（点按追加）", style = MaterialTheme.typography.labelLarge)
+            Text("Common prefix buttons (tap to append)", style = MaterialTheme.typography.labelLarge)
             Spacer(Modifier.height(8.dp))
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -130,7 +130,7 @@ fun SyntaxGuideSheet(
             }
 
             Spacer(Modifier.height(14.dp))
-            Text("常用组合（点按替换试搜）", style = MaterialTheme.typography.labelLarge)
+            Text("Common combinations (tap to replace the query)", style = MaterialTheme.typography.labelLarge)
             Spacer(Modifier.height(8.dp))
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),

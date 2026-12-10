@@ -88,9 +88,9 @@ object BinaryTreeStreamCodec {
             val magic = try {
                 stream.readInt()
             } catch (e: EOFException) {
-                throw IOException("索引数据流未完整建立", e)
+                throw IOException("The index data stream was not fully established", e)
             }
-            if (magic != MAGIC) throw IOException("无效的索引数据流")
+            if (magic != MAGIC) throw IOException("Invalid index data stream")
 
             val batch = ArrayList<ScannedFileRecord>(batchSize)
             val ctx = currentCoroutineContext()
@@ -99,10 +99,10 @@ object BinaryTreeStreamCodec {
                 val tag = try {
                     stream.readByte()
                 } catch (e: EOFException) {
-                    throw IOException("索引数据流意外中断", e)
+                    throw IOException("Index data stream ended unexpectedly", e)
                 }
                 if (tag == EOF_TAG) break
-                if (tag != RECORD_TAG && tag != DIR_LISTED_TAG) throw IOException("无效的索引记录")
+                if (tag != RECORD_TAG && tag != DIR_LISTED_TAG) throw IOException("Invalid index record")
                 if (tag == DIR_LISTED_TAG) {
                     onDirListed(stream.readUTF())
                     continue

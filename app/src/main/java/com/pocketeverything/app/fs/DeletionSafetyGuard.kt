@@ -123,26 +123,26 @@ object DeletionSafetyGuard {
 
     fun evaluate(rawPath: String): DeletionCheckResult {
         if (rawPath.isBlank() || rawPath.contains('\u0000')) {
-            return DeletionCheckResult(DeletionRisk.BLOCKED, "", "路径为空或包含非法字符")
+            return DeletionCheckResult(DeletionRisk.BLOCKED, "", "Path is empty or contains invalid characters")
         }
         val trimmed = rawPath.trim()
         if (!trimmed.startsWith('/')) {
-            return DeletionCheckResult(DeletionRisk.BLOCKED, trimmed, "仅允许删除绝对路径")
+            return DeletionCheckResult(DeletionRisk.BLOCKED, trimmed, "Only absolute paths can be deleted")
         }
         val rawSegments = trimmed.split('/')
         if (rawSegments.any { it == ".." || it == "." }) {
-            return DeletionCheckResult(DeletionRisk.BLOCKED, trimmed, "路径不允许包含相对段 (. 或 ..)")
+            return DeletionCheckResult(DeletionRisk.BLOCKED, trimmed, "Paths cannot contain relative segments (. or ..)")
         }
 
         val normalized = normalizePath(trimmed)
 
         if (normalized in BLOCKED_EXACT_ROOTS) {
-            return DeletionCheckResult(DeletionRisk.BLOCKED, normalized, "受保护的根目录或系统容器，禁止直接删除")
+            return DeletionCheckResult(DeletionRisk.BLOCKED, normalized, "Protected root directory or system container. Direct deletion is blocked.")
         }
 
         for (prefix in BLOCKED_SUBTREES) {
             if (normalized == prefix || normalized.startsWith("$prefix/")) {
-                return DeletionCheckResult(DeletionRisk.BLOCKED, normalized, "受保护的系统分区目录 ($prefix)，禁止删除")
+                return DeletionCheckResult(DeletionRisk.BLOCKED, normalized, "Protected system partition directory ($prefix). Deletion is blocked.")
             }
         }
 
@@ -151,16 +151,16 @@ object DeletionSafetyGuard {
             val rest = normalized.removePrefix("/storage/")
             val parts = rest.split('/')
             if (parts.size == 1) {
-                return DeletionCheckResult(DeletionRisk.BLOCKED, normalized, "受保护的存储卷根目录，禁止直接删除")
+                return DeletionCheckResult(DeletionRisk.BLOCKED, normalized, "Protected storage-volume root. Direct deletion is blocked.")
             }
             if (parts.size == 2 && parts[1] == "Android") {
-                return DeletionCheckResult(DeletionRisk.BLOCKED, normalized, "受保护的 Android 应用目录根，禁止直接删除")
+                return DeletionCheckResult(DeletionRisk.BLOCKED, normalized, "Protected Android application-directory root. Direct deletion is blocked.")
             }
             if (parts.size == 3 && parts[1] == "Android" && parts[2] in setOf("data", "obb", "media")) {
-                return DeletionCheckResult(DeletionRisk.BLOCKED, normalized, "受保护的应用数据容器根，禁止整体删除")
+                return DeletionCheckResult(DeletionRisk.BLOCKED, normalized, "Protected application-data container root. Deleting the entire container is blocked.")
             }
             if (parts.size >= 2 && parts[0] == "emulated" && parts[1].all { it.isDigit() } && parts.size == 2) {
-                return DeletionCheckResult(DeletionRisk.BLOCKED, normalized, "受保护的用户存储根目录，禁止直接删除")
+                return DeletionCheckResult(DeletionRisk.BLOCKED, normalized, "Protected user-storage root. Direct deletion is blocked.")
             }
         }
 
@@ -168,7 +168,7 @@ object DeletionSafetyGuard {
         if (normalized.startsWith("/data/user/") || normalized.startsWith("/data/user_de/")) {
             val parts = normalized.split('/').filter { it.isNotEmpty() }
             if (parts.size <= 3) {
-                return DeletionCheckResult(DeletionRisk.BLOCKED, normalized, "受保护的用户数据容器根，禁止直接删除")
+                return DeletionCheckResult(DeletionRisk.BLOCKED, normalized, "Protected user-data container root. Direct deletion is blocked.")
             }
         }
 
@@ -181,7 +181,7 @@ object DeletionSafetyGuard {
                     return DeletionCheckResult(
                         risk = DeletionRisk.HIGH_PERSONAL,
                         normalizedPath = normalized,
-                        reason = "位于个人资料目录 (${rel.substringBefore('/')})，删除后无法恢复"
+                        reason = "Located in a personal data directory (${rel.substringBefore('/')}). Deletion cannot be undone."
                     )
                 }
             }

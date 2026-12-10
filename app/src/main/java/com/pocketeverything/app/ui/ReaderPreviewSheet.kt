@@ -135,7 +135,7 @@ fun ReaderPreviewSheet(
             ) {
                 if (payload?.canNavigateBack == true && !isLoading) {
                     IconButton(onClick = onNavigateBack, modifier = Modifier.size(36.dp)) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回上级")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Go to parent")
                     }
                     Spacer(Modifier.width(4.dp))
                 }
@@ -163,7 +163,7 @@ fun ReaderPreviewSheet(
                     )
                 }
                 IconButton(onClick = onDismiss) {
-                    Icon(Icons.Default.Close, contentDescription = "关闭预览")
+                    Icon(Icons.Default.Close, contentDescription = "Close preview")
                 }
             }
 
@@ -185,7 +185,7 @@ fun ReaderPreviewSheet(
                         CircularProgressIndicator(modifier = Modifier.size(28.dp), strokeWidth = 2.5.dp)
                         Spacer(Modifier.height(10.dp))
                         Text(
-                            text = "正在准备预览…",
+                            text = "Preparing preview…",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -220,7 +220,7 @@ fun ReaderPreviewSheet(
                 ) {
                     Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("复制路径")
+                    Text("Copy path")
                 }
                 Button(
                     onClick = { onOpenExternal(activeItem) },
@@ -228,7 +228,7 @@ fun ReaderPreviewSheet(
                 ) {
                     Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text(if (activeItem.isDir) "系统打开目录" else "用其他应用打开")
+                    Text(if (activeItem.isDir) "Open folder with system app" else "Open with another app")
                 }
             }
         }
@@ -286,7 +286,7 @@ private fun TextPreviewBody(content: PreviewContent.Text) {
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
-                                text = "命中 ${activeMatchIdx + 1} / ${content.matchRanges.size}",
+                                text = "Match ${activeMatchIdx + 1} of ${content.matchRanges.size}",
                                 style = MaterialTheme.typography.labelLarge,
                                 color = MaterialTheme.colorScheme.primary
                             )
@@ -301,20 +301,20 @@ private fun TextPreviewBody(content: PreviewContent.Text) {
                                     },
                                     modifier = Modifier.size(34.dp)
                                 ) {
-                                    Icon(Icons.Default.KeyboardArrowUp, contentDescription = "上一处", modifier = Modifier.size(18.dp))
+                                    Icon(Icons.Default.KeyboardArrowUp, contentDescription = "Previous match", modifier = Modifier.size(18.dp))
                                 }
                                 IconButton(
                                     onClick = { activeMatchIdx = (activeMatchIdx + 1) % content.matchRanges.size },
                                     modifier = Modifier.size(34.dp)
                                 ) {
-                                    Icon(Icons.Default.KeyboardArrowDown, contentDescription = "下一处", modifier = Modifier.size(18.dp))
+                                    Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Next match", modifier = Modifier.size(18.dp))
                                 }
                             }
                         }
                     }
                 } else {
                     Text(
-                        text = content.statusNote ?: "${content.text.length} 字符",
+                        text = content.statusNote ?: "${content.text.length} characters",
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.weight(1f),
@@ -330,7 +330,7 @@ private fun TextPreviewBody(content: PreviewContent.Text) {
                 ) {
                     Icon(
                         Icons.Default.Code,
-                        contentDescription = "切换等宽字体",
+                        contentDescription = "Toggle monospaced font",
                         tint = if (useMonospace) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.padding(8.dp).size(18.dp)
                     )
@@ -347,7 +347,7 @@ private fun TextPreviewBody(content: PreviewContent.Text) {
 
         SelectionContainer(modifier = bodyModifier) {
             Text(
-                text = if (highlighted.isEmpty()) AnnotatedString("（文件无字符内容）") else highlighted,
+                text = if (highlighted.isEmpty()) AnnotatedString("(File contains no text)") else highlighted,
                 style = MaterialTheme.typography.bodyMedium.copy(
                     fontFamily = if (useMonospace) FontFamily.Monospace else FontFamily.Default,
                     fontSize = if (useMonospace) 13.sp else 14.sp,
@@ -379,12 +379,12 @@ private fun PdfPreviewBody(content: PreviewContent.Pdf) {
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ModeSwitchPill(
-                    label = "页面视图 (${content.pageCount}页)",
+                    label = "Page view (${content.pageCount} pages)",
                     selected = !showTextMode,
                     onClick = { showTextMode = false }
                 )
                 ModeSwitchPill(
-                    label = if (content.matchRanges.isNotEmpty()) "提取文本 (${content.matchRanges.size}处命中)" else "提取文本",
+                    label = if (content.matchRanges.isNotEmpty()) "Extracted text (${content.matchRanges.size} matches)" else "Extracted text",
                     selected = showTextMode,
                     onClick = { showTextMode = true }
                 )
@@ -416,7 +416,7 @@ private fun PdfPreviewBody(content: PreviewContent.Pdf) {
 
             ZoomableBitmapBox(
                 bitmap = pageBitmap,
-                contentDescription = "第 ${pageIndex + 1} 页",
+                contentDescription = "Page ${pageIndex + 1}",
                 isLoading = rendering || pageBitmap == null,
                 backdrop = MaterialTheme.colorScheme.surfaceContainerLow,
                 maxScale = 4f,
@@ -446,7 +446,7 @@ private fun PdfPreviewBody(content: PreviewContent.Pdf) {
                             enabled = pageIndex > 0,
                             modifier = Modifier.size(36.dp)
                         ) {
-                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "上一页")
+                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "Previous page")
                         }
                         Text(
                             text = "${pageIndex + 1} / ${content.pageCount}",
@@ -458,7 +458,7 @@ private fun PdfPreviewBody(content: PreviewContent.Pdf) {
                             enabled = pageIndex < content.pageCount - 1,
                             modifier = Modifier.size(36.dp)
                         ) {
-                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "下一页")
+                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Next page")
                         }
                     }
                 }
@@ -518,7 +518,7 @@ private fun ImagePreviewBody(content: PreviewContent.Image) {
                     )
                     Spacer(Modifier.width(4.dp))
                     Text(
-                        if (darkCanvas) "浅色底" else "深色底",
+                        if (darkCanvas) "Light background" else "Dark background",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -528,7 +528,7 @@ private fun ImagePreviewBody(content: PreviewContent.Image) {
 
         ZoomableBitmapBox(
             bitmap = content.bitmap,
-            contentDescription = "图片预览",
+            contentDescription = "Image preview",
             isLoading = false,
             backdrop = if (darkCanvas) Color(0xFF0D1117) else Color(0xFFF3F5F8),
             maxScale = 5f,
@@ -645,7 +645,7 @@ private fun ArchivePreviewBody(content: PreviewContent.Archive) {
                     Box(Modifier.weight(1f)) {
                         if (filter.isEmpty()) {
                             Text(
-                                "筛选包内条目（共 ${content.totalCount} 项）",
+                                "Filter archive entries (${content.totalCount} total)",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -729,7 +729,7 @@ private fun MediaPreviewBody(content: PreviewContent.Media, item: SearchResultIt
             if (content.thumbnail != null) {
                 Image(
                     bitmap = content.thumbnail.asImageBitmap(),
-                    contentDescription = "媒体预览封面",
+                    contentDescription = "Media preview thumbnail",
                     contentScale = ContentScale.Fit,
                     modifier = Modifier.fillMaxSize()
                 )
@@ -752,15 +752,15 @@ private fun MediaPreviewBody(content: PreviewContent.Media, item: SearchResultIt
                 modifier = Modifier.padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                MediaInfoLine("时长", FormatUtils.formatDuration(content.durationMs))
+                MediaInfoLine("Duration", FormatUtils.formatDuration(content.durationMs))
                 if (content.width > 0 && content.height > 0) {
-                    MediaInfoLine("分辨率", "${content.width} × ${content.height}")
+                    MediaInfoLine("Resolution", "${content.width} × ${content.height}")
                 }
-                if (!content.title.isNullOrBlank()) MediaInfoLine("标题", content.title)
-                if (!content.artist.isNullOrBlank()) MediaInfoLine("艺术家", content.artist)
-                if (!content.mimeType.isNullOrBlank()) MediaInfoLine("编码格式", content.mimeType)
-                if (content.bitrate > 0L) MediaInfoLine("码率", "${content.bitrate / 1000} kbps")
-                MediaInfoLine("大小", FormatUtils.formatBytes(item.size))
+                if (!content.title.isNullOrBlank()) MediaInfoLine("Title", content.title)
+                if (!content.artist.isNullOrBlank()) MediaInfoLine("Artist", content.artist)
+                if (!content.mimeType.isNullOrBlank()) MediaInfoLine("Codec", content.mimeType)
+                if (content.bitrate > 0L) MediaInfoLine("Bitrate", "${content.bitrate / 1000} kbps")
+                MediaInfoLine("Size", FormatUtils.formatBytes(item.size))
             }
         }
 
@@ -805,7 +805,7 @@ private fun FolderPreviewBody(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = content.statusNote ?: "共 ${content.children.size} 个直属子项",
+                text = content.statusNote ?: "${content.children.size} direct child items",
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -820,7 +820,7 @@ private fun FolderPreviewBody(
                 ) {
                     Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(14.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("刷新目录", style = MaterialTheme.typography.labelSmall)
+                    Text("Refresh directory", style = MaterialTheme.typography.labelSmall)
                 }
             }
         }
@@ -838,7 +838,7 @@ private fun FolderPreviewBody(
                     modifier = Modifier.size(36.dp)
                 )
                 Spacer(Modifier.height(8.dp))
-                Text("库内暂无此目录子项记录", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("No indexed child items are available for this directory.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         } else {
             LazyColumn(
@@ -919,7 +919,7 @@ private fun BinaryHexPreviewBody(content: PreviewContent.BinaryHex) {
                     )
                 }
                 Text(
-                    text = "已检视文件头前 ${content.inspectedBytes} 字节",
+                    text = "Inspected the first ${content.inspectedBytes} bytes of the file header",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 4.dp)

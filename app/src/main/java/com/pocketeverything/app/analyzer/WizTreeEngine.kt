@@ -8,10 +8,10 @@ import kotlin.math.max
 import kotlin.math.min
 
 enum class AnalyzerTreeSortField(val label: String, val defaultDescending: Boolean) {
-    SIZE("体积", true),
-    COUNT("文件数", true),
-    TIME("时间", true),
-    NAME("名称", false)
+    SIZE("Size", true),
+    COUNT("File count", true),
+    TIME("Time", true),
+    NAME("Name", false)
 }
 
 enum class AnalyzerTreeSort(
@@ -261,7 +261,7 @@ object SquarifiedTreemap {
             val tailBytes = positive.drop(maxTiles - 1).sumOf { it.weight }
             head + TreemapInput(
                 id = "__other__",
-                label = "其他 (${positive.size - (maxTiles - 1)} 项)",
+                label = "Other (${positive.size - (maxTiles - 1)} items)",
                 weight = tailBytes,
                 ext = "",
                 isDir = false,
@@ -375,7 +375,7 @@ object SquarifiedTreemap {
  * - Persists materialized directory / extension / app rollup tables directly in SQLite (`analyzer_*`).
  * - Cold open reads cached summary in < 10ms with < 2MB JVM memory even on 400GB+ Root indexes.
  * - Unifies Root `/` tree so `/data` and `/storage/emulated/0` roll up cleanly into `/`.
- * - Builds mode-aware quick-jump shortcuts (`/` leftmost in Root mode, `模块目录` when present).
+ * - Builds mode-aware quick-jump shortcuts (`/` leftmost in Root mode, `module directory` when present).
  */
 object WizTreeEngine {
 
@@ -450,7 +450,7 @@ object WizTreeEngine {
             val normExt = row.ext.trim().trimStart('.').lowercase(Locale.ROOT)
             ExtensionStat(
                 ext = normExt,
-                displayLabel = if (normExt.isEmpty()) "无后缀" else ".$normExt",
+                displayLabel = if (normExt.isEmpty()) "No extension" else ".$normExt",
                 totalBytes = row.totalBytes.coerceAtLeast(0L),
                 fileCount = row.fileCount.coerceAtLeast(0L),
                 shareOfTotal = (row.totalBytes.coerceAtLeast(0L).toFloat() / denomTotal).coerceIn(0f, 1f)
@@ -532,7 +532,7 @@ object WizTreeEngine {
         var totalFiles = 0L
         var totalDirs = 0L
 
-        onProgress("正在读取目录结构…")
+        onProgress("Reading directory structure…")
         db.streamDirectoriesForAnalyzer { rawPath, rawParent, rawName, mtime, modeCode ->
             val path = normalizeDirPath(rawPath)
             if (path.isEmpty()) return@streamDirectoriesForAnalyzer
@@ -556,7 +556,7 @@ object WizTreeEngine {
             ensureAncestorChain(dirs, stopRoots, p, mode, unifyUnderSlash = hasNonStorageEntries)
         }
 
-        onProgress("正在聚合各目录占用空间…")
+        onProgress("Calculating space usage by directory…")
         db.streamDirectoryRollupsForAnalyzer { rawParent, directBytes, directFileCount, _, maxMtime, modeCode ->
             val parent = normalizeDirPath(rawParent)
             if (parent.isEmpty()) return@streamDirectoryRollupsForAnalyzer
@@ -596,7 +596,7 @@ object WizTreeEngine {
             }
         }
 
-        onProgress("正在汇总多级目录树…")
+        onProgress("Building the hierarchical directory tree…")
         if (hasNonStorageEntries) {
             // Re-ensure any earlier storage roots link cleanly up to "/" if non-storage rows appeared late
             val existingRoots = dirs.keys.filter { it != "/" && parentOf(it) !in dirs }
@@ -622,14 +622,14 @@ object WizTreeEngine {
             )
         }
 
-        onProgress("正在统计扩展名与大文件…")
+        onProgress("Counting file extensions and large files…")
         val denomTotal = totalBytes.coerceAtLeast(1L).toFloat()
         val rawExtRows = db.queryExtensionStatsForAnalyzer(MAX_EXTENSION_BUCKETS)
         val extensionStats = rawExtRows.map { row ->
             val normExt = row.ext.trim().trimStart('.').lowercase(Locale.ROOT)
             ExtensionStat(
                 ext = normExt,
-                displayLabel = if (normExt.isEmpty()) "无后缀" else ".$normExt",
+                displayLabel = if (normExt.isEmpty()) "No extension" else ".$normExt",
                 totalBytes = row.totalBytes.coerceAtLeast(0L),
                 fileCount = row.fileCount.coerceAtLeast(0L),
                 shareOfTotal = (row.totalBytes.coerceAtLeast(0L).toFloat() / denomTotal).coerceIn(0f, 1f)
@@ -659,7 +659,7 @@ object WizTreeEngine {
 
         val elapsed = ((System.nanoTime() / 1_000_000L) - startMs).coerceAtLeast(1L)
 
-        onProgress("正在写入磁盘缓存…")
+        onProgress("Writing disk cache…")
         val metaMap = mapOf(
             "schema_version" to CACHE_SCHEMA_VERSION,
             "visibility" to visibilityAtStart,
@@ -693,7 +693,7 @@ object WizTreeEngine {
                 }
             }
         }
-        if (visibilityAtStart != db.visibilityKey) throw kotlinx.coroutines.CancellationException("索引显示范围已改变")
+        if (visibilityAtStart != db.visibilityKey) throw kotlinx.coroutines.CancellationException("Index visibility scope has changed")
         db.replaceAnalyzerCache(
             meta = metaMap,
             dirs = dirRowsIterable,
@@ -972,7 +972,7 @@ object WizTreeEngine {
             .map { (ext, bytes) ->
                 ExtensionStat(
                     ext = ext,
-                    displayLabel = if (ext.isEmpty()) "无后缀" else ".$ext",
+                    displayLabel = if (ext.isEmpty()) "No extension" else ".$ext",
                     totalBytes = bytes,
                     fileCount = extCounts[ext] ?: 0L,
                     shareOfTotal = (bytes.toFloat() / denomTotal).coerceIn(0f, 1f)
@@ -1033,15 +1033,15 @@ object WizTreeEngine {
 
         when (accessMode) {
             AccessMode.ROOT -> {
-                // Root mode: "/" ALWAYS leftmost, followed by /data, 模块目录, 内部存储, and removable volumes
+                // Root mode: "/" ALWAYS leftmost, followed by /data, module directory, internal storage, and removable volumes
                 addIfPresent("/", "/")
                 addIfPresent("/data", "/data")
                 when {
-                    lookupDirBytes("/data/adb/modules") != null -> addIfPresent("/data/adb/modules", "模块目录")
-                    lookupDirBytes("/data/adb") != null -> addIfPresent("/data/adb", "模块目录")
+                    lookupDirBytes("/data/adb/modules") != null -> addIfPresent("/data/adb/modules", "Module directory")
+                    lookupDirBytes("/data/adb") != null -> addIfPresent("/data/adb", "Module directory")
                 }
                 if (primaryStorage != null) {
-                    addIfPresent(primaryStorage, "内部存储")
+                    addIfPresent(primaryStorage, "Internal storage")
                 }
                 for (vol in externalVolumes) {
                     addIfPresent(vol, vol.substringAfterLast('/').ifEmpty { vol })
@@ -1049,7 +1049,7 @@ object WizTreeEngine {
             }
             AccessMode.SHIZUKU -> {
                 if (primaryStorage != null) {
-                    addIfPresent(primaryStorage, "内部存储")
+                    addIfPresent(primaryStorage, "Internal storage")
                     addIfPresent("$primaryStorage/Android/data", "Android/data")
                     addIfPresent("$primaryStorage/Android/obb", "Android/obb")
                     addIfPresent("$primaryStorage/Download", "Download")
@@ -1060,7 +1060,7 @@ object WizTreeEngine {
             }
             AccessMode.NORMAL -> {
                 if (primaryStorage != null) {
-                    addIfPresent(primaryStorage, "内部存储")
+                    addIfPresent(primaryStorage, "Internal storage")
                     addIfPresent("$primaryStorage/Download", "Download")
                     addIfPresent("$primaryStorage/DCIM", "DCIM")
                     addIfPresent("$primaryStorage/Documents", "Documents")
@@ -1075,7 +1075,7 @@ object WizTreeEngine {
         if (out.isEmpty()) {
             for (r in rootPaths) {
                 val label = when (r) {
-                    "/storage/emulated/0", "/sdcard" -> "内部存储"
+                    "/storage/emulated/0", "/sdcard" -> "Internal storage"
                     else -> r
                 }
                 addIfPresent(r, label)

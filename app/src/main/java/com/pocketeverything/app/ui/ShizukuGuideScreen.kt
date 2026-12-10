@@ -85,15 +85,15 @@ fun ShizukuGuideScreen(
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = backdrop
                 ),
-                title = { Text("Shizuku 使用向导", style = MaterialTheme.typography.titleLarge) },
+                title = { Text("Shizuku setup guide", style = MaterialTheme.typography.titleLarge) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 },
                 actions = {
                     IconButton(onClick = onRefreshStatus) {
-                        Icon(Icons.Default.Refresh, contentDescription = "刷新状态")
+                        Icon(Icons.Default.Refresh, contentDescription = "Refresh status")
                     }
                 }
             )
@@ -110,14 +110,14 @@ fun ShizukuGuideScreen(
         ) {
             WizardStepCard(
                 stepNumber = 1,
-                title = "安装 Shizuku",
+                title = "Install Shizuku",
                 completed = status.isInstalled,
                 active = !status.isInstalled,
                 cardColor = cardColor,
                 body = if (status.isInstalled) {
-                    "已检测到本机安装 Shizuku。"
+                    "Shizuku is installed on this device."
                 } else {
-                    "未检测到 Shizuku，需先安装后才可免 Root 访问 /Android/data 与 /obb 目录。"
+                    "Shizuku was not found. Install it first to access /Android/data and /obb without root."
                 }
             ) {
                 if (!status.isInstalled) {
@@ -125,10 +125,10 @@ fun ShizukuGuideScreen(
                         Button(onClick = onOpenOrDownloadShizuku) {
                             Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("前往下载")
+                            Text("Go to download")
                         }
                         OutlinedButton(onClick = onRefreshStatus) {
-                            Text("重新检测")
+                            Text("Check again")
                         }
                     }
                 }
@@ -136,23 +136,23 @@ fun ShizukuGuideScreen(
 
             WizardStepCard(
                 stepNumber = 2,
-                title = "启动 Shizuku 服务",
+                title = "Start the Shizuku service",
                 completed = status.isServiceRunning,
                 active = status.isInstalled && !status.isServiceRunning,
                 cardColor = cardColor,
                 body = if (status.isServiceRunning) {
-                    "Shizuku 后台服务正在运行。"
+                    "The Shizuku background service is running."
                 } else {
-                    "在 Shizuku 中任选一种方式激活：\n1. 无线调试启动：开启系统开发者选项与无线调试，在 Shizuku 内完成配对并启动；\n2. 电脑 ADB 启动 / 已 Root 设备直接授权启动。"
+                    "Choose one way to activate Shizuku:\n1. Wireless debugging: enable Developer options and Wireless debugging, then pair and start Shizuku.\n2. Start it using ADB from a computer, or grant authorization directly on a rooted device."
                 }
             ) {
                 if (status.isInstalled && !status.isServiceRunning) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(onClick = onOpenOrDownloadShizuku) {
-                            Text("打开 Shizuku")
+                            Text("Open Shizuku")
                         }
                         OutlinedButton(onClick = onRefreshStatus) {
-                            Text("检测服务")
+                            Text("Check service")
                         }
                     }
                 }
@@ -160,19 +160,19 @@ fun ShizukuGuideScreen(
 
             WizardStepCard(
                 stepNumber = 3,
-                title = "授予本应用权限",
+                title = "Authorize this app",
                 completed = status.isPermissionGranted,
                 active = status.isServiceRunning && !status.isPermissionGranted,
                 cardColor = cardColor,
                 body = if (status.isPermissionGranted) {
-                    "已获得 Shizuku 授权，可切换至 Shizuku 模式并开始扫描。"
+                    "Shizuku authorization granted. You can switch to Shizuku mode and start scanning."
                 } else {
-                    "服务运行后，点击下方按钮在系统弹窗中允许授权。"
+                    "Once the service is running, tap the button below and allow access in the system dialog."
                 }
             ) {
                 if (status.isServiceRunning && !status.isPermissionGranted) {
                     Button(onClick = onRequestPermission) {
-                        Text("请求 Shizuku 授权")
+                        Text("Request Shizuku authorization")
                     }
                 }
             }
@@ -183,7 +183,7 @@ fun ShizukuGuideScreen(
                 enabled = allReady,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text(if (allReady) "立即启用 Shizuku 模式并重建索引" else "完成以上三步后即可启用")
+                Text(if (allReady) "Enable Shizuku mode and rebuild the index now" else "Complete the three steps above to enable it")
             }
             Spacer(Modifier.height(24.dp))
         }
@@ -241,9 +241,9 @@ private fun WizardStepCard(
                 Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                 Text(
                     text = when {
-                        completed -> "已完成"
-                        active -> "当前"
-                        else -> "等待"
+                        completed -> "Completed"
+                        active -> "Current"
+                        else -> "Waiting"
                     },
                     style = MaterialTheme.typography.labelMedium,
                     color = when {

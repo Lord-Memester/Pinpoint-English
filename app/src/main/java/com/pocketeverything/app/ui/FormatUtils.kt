@@ -52,7 +52,7 @@ object FormatUtils {
     private val mdhm = DateTimeFormatter.ofPattern("MM-dd HH:mm")
     private val ymd = DateTimeFormatter.ofPattern("yyyy-MM-dd")
 
-    /** 今天 12:33 / 昨天 08:10 / 11-02 09:15 / 2024-05-01 */
+    /** Today 12:33 / Yesterday 08:10 / 11-02 09:15 / 2024-05-01 */
     fun formatSmartDate(epochMillis: Long, nowMillis: Long = System.currentTimeMillis()): String {
         if (epochMillis <= 0L) return "--"
         val zone = ZoneId.systemDefault()
@@ -60,15 +60,15 @@ object FormatUtils {
         val today = Instant.ofEpochMilli(nowMillis).atZone(zone).toLocalDate()
         val d = dt.toLocalDate()
         return when {
-            d == today -> "今天 " + dt.format(hm)
-            d == today.minusDays(1) -> "昨天 " + dt.format(hm)
+            d == today -> "Today " + dt.format(hm)
+            d == today.minusDays(1) -> "Yesterday " + dt.format(hm)
             d.year == today.year -> dt.format(mdhm)
             else -> dt.format(ymd)
         }
     }
 
     private const val PRIMARY_STORAGE = "/storage/emulated/0"
-    private const val PRIMARY_STORAGE_LABEL = "内部存储"
+    private const val PRIMARY_STORAGE_LABEL = "Internal storage"
 
     /** Replaces the noisy primary-storage prefix with a short label and shifts highlight ranges to match. */
     fun shortenPath(path: String, ranges: List<IntRange>): Pair<String, List<IntRange>> {

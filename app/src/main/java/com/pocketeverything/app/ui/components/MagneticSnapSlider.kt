@@ -122,7 +122,7 @@ object DocSizeSliderScale {
         }
     }
 
-    fun formatMbLabel(mb: Int): String = if (mb <= 0) "不限" else "$mb MB"
+    fun formatMbLabel(mb: Int): String = if (mb <= 0) "Unlimited" else "$mb MB"
 }
 
 /**

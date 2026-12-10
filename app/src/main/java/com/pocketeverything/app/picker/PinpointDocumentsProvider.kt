@@ -95,8 +95,8 @@ sealed interface PinpointDocId {
 object PinpointDocContract {
     const val ROOT_ID = "pinpoint_root"
     const val ROOT_TITLE = "Pinpoint"
-    const val ROOT_SUMMARY = "离线全盘索引与文档库"
-    const val RECENT_TITLE = "最近修改文件"
+    const val ROOT_SUMMARY = "Offline full-device index and document library"
+    const val RECENT_TITLE = "Recently modified files"
     const val MIME_TYPE_DIR = "vnd.android.document/directory"
 
     val DEFAULT_ROOT_PROJECTION: Array<String> = arrayOf(
@@ -211,15 +211,15 @@ object PinpointDocContract {
         mode: String
     ): FileMetaRow {
         if (!mode.startsWith("r") || mode.contains('w') || mode.contains('t') || mode.contains('a')) {
-            throw UnsupportedOperationException("Pinpoint 仅支持只读打开文件 (mode=$mode)")
+            throw UnsupportedOperationException("Pinpoint supports read-only file access only (mode=$mode)")
         }
         val parsed = PinpointDocId.parse(documentId)
         if (parsed !is PinpointDocId.File) {
-            throw FileNotFoundException("不支持打开目录或无效文档 ID：$documentId")
+            throw FileNotFoundException("Cannot open a directory or invalid document ID: $documentId")
         }
         val meta = db.getFileMetaByPath(parsed.path)
         if (meta == null || meta.isDir) {
-            throw FileNotFoundException("文件未在索引库中或为目录：${parsed.path}")
+            throw FileNotFoundException("File is not in the index or is a directory: ${parsed.path}")
         }
         return meta
     }
@@ -284,7 +284,7 @@ class PinpointDocumentsProvider : DocumentsProvider() {
         val primaryRoot = runCatching { Environment.getExternalStorageDirectory().absolutePath }.getOrNull()
         val roots = LinkedHashMap<String, String>()
         for (root in StorageRootsHelper.getNormalStorageRoots(ctx)) {
-            val label = if (root == primaryRoot) "内部存储" else File(root).name.ifBlank { root }
+            val label = if (root == primaryRoot) "Internal storage" else File(root).name.ifBlank { root }
             roots[PinpointDocId.normalizePath(root)] = label
         }
         val filter = com.pocketeverything.app.filter.FilterEngine(settings.filterConfig)
@@ -611,7 +611,7 @@ class PinpointDocumentsProvider : DocumentsProvider() {
         } catch (fnfe: FileNotFoundException) {
             throw fnfe
         } catch (t: Throwable) {
-            throw FileNotFoundException(t.message ?: "无法读取文件：${meta.path}").apply { initCause(t) }
+            throw FileNotFoundException(t.message ?: "Unable to read file: ${meta.path}").apply { initCause(t) }
         }
     }
 

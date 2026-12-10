@@ -334,7 +334,7 @@ object QuerySyntaxParser {
                     if (peek() is Token.RParen) {
                         consume()
                     } else if (firstError == null) {
-                        firstError = "括号未闭合"
+                        firstError = "Unclosed parenthesis"
                     }
                     inner
                 }
@@ -389,7 +389,7 @@ object QuerySyntaxParser {
             caseSensitive: Boolean
         ): QueryNode.RegexTerm {
             if (pattern.isEmpty()) {
-                if (firstError == null) firstError = "正则表达式不能为空"
+                if (firstError == null) firstError = "Regular expression cannot be empty"
                 return QueryNode.RegexTerm(pattern, field, caseSensitive, isValid = false)
             }
             val options = if (caseSensitive) emptySet() else setOf(RegexOption.IGNORE_CASE)
@@ -398,7 +398,7 @@ object QuerySyntaxParser {
                 QueryNode.RegexTerm(pattern, field, caseSensitive, isValid = true)
             } catch (e: Throwable) {
                 if (firstError == null) {
-                    firstError = "正则语法错误: ${e.message?.lineSequence()?.firstOrNull() ?: pattern}"
+                    firstError = "Regular expression error: ${e.message?.lineSequence()?.firstOrNull() ?: pattern}"
                 }
                 QueryNode.RegexTerm(pattern, field, caseSensitive, isValid = false)
             }
@@ -427,16 +427,16 @@ object QuerySyntaxParser {
                     "file", "files", "f" -> QueryNode.TypeFilter(FileTypeFilter.FILE_ONLY)
                     "folder", "folders", "dir", "d" -> QueryNode.TypeFilter(FileTypeFilter.FOLDER_ONLY)
                     else -> {
-                        if (firstError == null) firstError = "未知 type 过滤: $value"
+                        if (firstError == null) firstError = "Unknown type filter: $value"
                         buildTerm(word, MatchField.ANY)
                     }
                 }
                 "size" -> parseSizeFilter(value) ?: run {
-                    if (firstError == null) firstError = "无法解析 size 条件: $value"
+                    if (firstError == null) firstError = "Unable to parse size condition: $value"
                     buildTerm(word, MatchField.ANY)
                 }
                 "dm", "date" -> parseDateModifiedFilter(value) ?: run {
-                    if (firstError == null) firstError = "无法解析 dm 日期条件: $value"
+                    if (firstError == null) firstError = "Unable to parse dm date condition: $value"
                     buildTerm(word, MatchField.ANY)
                 }
                 else -> buildTerm(word, MatchField.ANY)

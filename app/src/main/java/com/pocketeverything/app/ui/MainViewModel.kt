@@ -169,14 +169,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             refreshModeStatuses()
             if (grantResult == PackageManager.PERMISSION_GRANTED) {
-                emitMessage("Shizuku 授权成功")
+                emitMessage("Shizuku authorization granted")
                 if (settings.value.accessMode == AccessMode.SHIZUKU) {
                     indexManager.startFullScan(clearExisting = false)
                 } else {
                     switchMode(AccessMode.SHIZUKU)
                 }
             } else {
-                emitMessage("未授予 Shizuku 权限")
+                emitMessage("Shizuku permission not granted")
             }
         }
     }
@@ -242,7 +242,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     } catch (ce: CancellationException) {
                         throw ce
                     } catch (t: Throwable) {
-                        SearchResponse(emptyList(), 0, 0L, queryError = "检索异常：${t.message ?: "请重试"}")
+                        SearchResponse(emptyList(), 0, 0L, queryError = "Search error: ${t.message ?: "Please try again"}")
                     }
                 }
                 _searchResponse.value = resp
@@ -283,7 +283,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val map = linkedMapOf<AccessMode, ModeAvailability>()
             for (mode in AccessMode.entries) {
                 map[mode] = if (mode == AccessMode.ROOT && !probeRoot) {
-                    prevRoot ?: ModeAvailability.Unavailable("点击检测或切换至 Root 模式")
+                    prevRoot ?: ModeAvailability.Unavailable("Select Check or switch to Root mode")
                 } else {
                     container.providerFor(mode).checkAvailability()
                 }
@@ -312,13 +312,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             when (availability) {
                 is ModeAvailability.Ready -> {
                     if (indexManager.isTier1Busy()) {
-                        emitMessage("索引任务正在执行中（已扫描 ${indexProgress.value.tier1ScannedCount} 项）")
+                        emitMessage("An indexing task is already running (${indexProgress.value.tier1ScannedCount} items scanned)")
                     } else if (indexProgress.value.stats.totalEntries == 0L || settings.value.lastFullScanAtMillis == 0L) {
                         indexManager.startFullScan(clearExisting = false)
-                        emitMessage("${mode.label} 已就绪，正在后台扫描建库")
+                        emitMessage("${mode.label} is ready. Building the index in the background.")
                     } else {
                         indexManager.startQuickHotDirsRefresh()
-                        emitMessage("${mode.label} 已就绪，正在增量同步")
+                        emitMessage("${mode.label} is ready. Incremental sync is running.")
                     }
                 }
                 is ModeAvailability.NeedsPermission -> emitMessage(availability.reason)
@@ -339,9 +339,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     if (mode == curSettings.accessMode) {
                         if (indexProgress.value.stats.totalEntries == 0L) {
                             indexManager.startFullScan(clearExisting = false)
-                            emitMessage("${mode.label} 已就绪，正在扫描建库")
+                            emitMessage("${mode.label} is ready. Scanning and building the index.")
                         } else {
-                            emitMessage("当前已处于 ${mode.label}")
+                            emitMessage("Already using ${mode.label}")
                         }
                         return@launch
                     }
@@ -369,17 +369,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val pending = _pendingModeSwitch.value ?: return
         _pendingModeSwitch.value = null
         viewModelScope.launch { indexManager.switchMode(pending.targetMode) }
-        emitMessage("已切换至 ${pending.targetMode.label}，正在后台同步索引", jumpToSearch = true)
+        emitMessage("Switched to ${pending.targetMode.label}. Index synchronization is running in the background.", jumpToSearch = true)
     }
 
     fun requestShizukuPermission() {
         runCatching {
             if (!Shizuku.pingBinder()) {
-                emitMessage("Shizuku 服务未运行，请先启动 Shizuku")
+                emitMessage("Shizuku is not running. Start Shizuku first.")
                 return
             }
             if (Shizuku.isPreV11()) {
-                emitMessage("Shizuku 版本过低（需 v11+），请更新后再试")
+                emitMessage("Shizuku is outdated (v11+ required). Update it and try again.")
                 return
             }
             if (Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED) {
@@ -390,13 +390,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     switchMode(AccessMode.SHIZUKU)
                 }
             } else if (Shizuku.shouldShowRequestPermissionRationale()) {
-                emitMessage("请在 Shizuku 应用的授权管理中手动允许 Pinpoint")
+                emitMessage("Manually authorize Pinpoint in Shizuku’s authorization manager.")
                 openShizukuOrDownload()
             } else {
                 Shizuku.requestPermission(SHIZUKU_REQ_CODE)
             }
         }.onFailure {
-            emitMessage("调用 Shizuku 失败：${it.message}")
+            emitMessage("Shizuku call failed: ${it.message}")
         }
     }
 
@@ -417,7 +417,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
             app.startActivity(intent)
         }.onFailure {
-            emitMessage("无法打开链接：$url")
+            emitMessage("Unable to open link: $url")
         }
     }
 
@@ -460,7 +460,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (!cur.receiveStableUpdates && !cur.receiveBetaUpdates) {
             if (!silent) {
                 _updateState.value = UpdateCheckState.Idle
-                emitMessage("已关闭正式版与测试版更新接收，请先开启至少一项")
+                emitMessage("Stable and beta updates are both disabled. Enable at least one update channel first.")
             }
             return
         }
@@ -524,7 +524,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun ignoreUpdateVersion(tagName: String) {
         settingsRepo.setIgnoredUpdateTag(tagName)
         _updateDialogInfo.value = null
-        emitMessage("已忽略 $tagName，后续不再自动弹出提醒")
+        emitMessage("Ignored $tagName. You will no longer receive automatic notifications for this version.")
     }
 
     fun downloadUpdateApk(info: ReleaseUpdateInfo) {
@@ -542,15 +542,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
             val request = DownloadManager.Request(Uri.parse(url))
                 .setTitle("Pinpoint ${info.tagName}")
-                .setDescription("正在下载安装包…")
+                .setDescription("Downloading update package…")
                 .setMimeType("application/vnd.android.package-archive")
                 .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
                 .setDestinationInExternalFilesDir(app, Environment.DIRECTORY_DOWNLOADS, safeFileName)
             activeDownloadId = dm.enqueue(request)
             settingsRepo.setActiveDownloadId(activeDownloadId)
-            emitMessage("已调用系统下载器下载，可在通知栏查看进度")
+            emitMessage("Download started with the system downloader. Check progress in the notification shade.")
         }.onFailure {
-            emitMessage("系统下载器不可用，已转为浏览器打开")
+            emitMessage("System downloader unavailable. Opening the download in your browser instead.")
             openUrl(info.releaseUrl)
         }
     }
@@ -575,7 +575,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
             _changelogState.value = res.fold(
                 onSuccess = { list -> ChangelogState.Loaded(list) },
-                onFailure = { err -> ChangelogState.Error(err.message ?: "无法加载版本历史") }
+                onFailure = { err -> ChangelogState.Error(err.message ?: "Unable to load version history") }
             )
         }
     }
@@ -594,25 +594,25 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun triggerQuickSync() {
         if (indexManager.isTier1Busy()) {
-            emitMessage("索引任务正在执行中（已扫描 ${indexProgress.value.tier1ScannedCount} 项）", jumpToSearch = true)
+            emitMessage("An indexing task is already running (${indexProgress.value.tier1ScannedCount} items scanned)", jumpToSearch = true)
             return
         }
         indexManager.startQuickHotDirsRefresh(includeRootOther = true)
-        emitMessage("正在全范围增量校验目录变更…")
+        emitMessage("Checking for directory changes across the full scope…")
     }
 
     fun triggerFullRebuild(clearFirst: Boolean = false) {
         if (indexManager.isTier1Busy()) {
-            emitMessage("全盘建库正在进行中（已扫 ${indexProgress.value.tier1ScannedCount} 项），可回首页查看", jumpToSearch = true)
+            emitMessage("Full-device indexing is in progress (${indexProgress.value.tier1ScannedCount} items scanned). Return to Home to view progress.", jumpToSearch = true)
             return
         }
         indexManager.startFullScan(clearExisting = clearFirst)
-        emitMessage("已开始全盘重建索引，可返回首页查看实时进度", jumpToSearch = true)
+        emitMessage("Full-device index rebuild started. Return to Home to view live progress.", jumpToSearch = true)
     }
 
     fun cancelScan() {
         indexManager.cancelCurrentScan()
-        emitMessage("已取消当前扫描")
+        emitMessage("Current scan cancelled")
     }
 
     fun dismissScanError() {
@@ -621,7 +621,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun refreshDirectory(dirPath: String) {
         indexManager.startDirectoryRefresh(dirPath)
-        emitMessage("正在刷新目录：$dirPath")
+        emitMessage("Refreshing directory: $dirPath")
     }
 
     suspend fun listChildDirectories(parentPath: String): List<String> = withContext(Dispatchers.IO) {
@@ -676,7 +676,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 old.maxPdfBytes != config.maxPdfBytes
 
         if (!pruneRelevantChanged) {
-            emitMessage("正文提取优先级已更新")
+            emitMessage("Document extraction priority updated")
             return
         }
 
@@ -696,21 +696,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
 
             val freedNote = if (summary.freedBytes >= 64 * 1024L) {
-                " · 释放 ${FormatUtils.formatBytes(summary.freedBytes)}"
+                " · ${FormatUtils.formatBytes(summary.freedBytes)} freed"
             } else ""
             val msg = when {
                 fullRescanNeeded || accessibleNewDirs.isNotEmpty() ->
-                    "规则已更新，正在补扫新增范围"
+                    "Rules updated. Scanning the newly included scope."
                 summary.removedEntries > 0 && summary.clearedDocBodies > 0 ->
-                    "已清理 ${summary.removedEntries} 项索引与 ${summary.clearedDocBodies} 篇正文$freedNote"
+                    "Removed ${summary.removedEntries} index entries and ${summary.clearedDocBodies} document bodies$freedNote"
                 summary.removedEntries > 0 ->
-                    "已从索引库移除 ${summary.removedEntries} 条记录$freedNote"
+                    "Removed ${summary.removedEntries} records from the index$freedNote"
                 summary.clearedDocBodies > 0 ->
-                    "已清理 ${summary.clearedDocBodies} 篇超范围正文$freedNote"
+                    "Removed ${summary.clearedDocBodies} out-of-scope document bodies$freedNote"
                 summary.requeuedDocs > 0 ->
-                    "规则已放宽，已将 ${summary.requeuedDocs} 篇文档加入提取队列"
+                    "Rules expanded. Added ${summary.requeuedDocs} documents to the extraction queue."
                 else ->
-                    "规则已应用"
+                    "Rules applied"
             }
             emitMessage(msg)
         }
@@ -752,7 +752,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 null
             )
         }
-        emitMessage(if (enabled) "已开启系统文件选择器入口" else "已关闭系统文件选择器入口")
+        emitMessage(if (enabled) "Pinpoint entry enabled in the system file picker" else "Pinpoint entry disabled in the system file picker")
     }
 
     fun setThemeMode(mode: ThemeMode) {
@@ -813,7 +813,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun resetThemeSettings() {
         settingsRepo.resetThemeSettings()
-        emitMessage("已恢复默认主题与外观设置")
+        emitMessage("Default theme and appearance settings restored")
     }
 
     fun applyCustomBgUri(uri: Uri) {
@@ -835,7 +835,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     }
                     val bmp = app.contentResolver.openInputStream(uri)?.use {
                         BitmapFactory.decodeStream(it, null, decodeOpts)
-                    } ?: error("无法解码所选图片")
+                    } ?: error("Unable to decode the selected image")
 
                     val seedArgb = extractSeedColorArgb(bmp)
                     val outFile = File(app.filesDir, "custom_bg_${System.currentTimeMillis()}.jpg")
@@ -855,10 +855,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             result.fold(
                 onSuccess = { (path, seed) ->
                     settingsRepo.setCustomBgImage(path, seed)
-                    emitMessage("已应用自定义背景图片")
+                    emitMessage("Custom background image applied")
                 },
                 onFailure = { err ->
-                    emitMessage("设置背景失败：${err.message ?: "文件不可读"}")
+                    emitMessage("Failed to set background: ${err.message ?: "File is unreadable"}")
                 }
             )
         }
@@ -874,7 +874,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
             settingsRepo.setCustomBgImage("", 0)
-            emitMessage("已清除自定义背景图片")
+            emitMessage("Custom background image cleared")
         }
     }
 
@@ -882,10 +882,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         settingsRepo.setRealtimeMonitorEnabled(enabled)
         if (enabled) {
             runCatching { RealtimeMonitorService.start(app) }
-            emitMessage("已开启常驻实时监听")
+            emitMessage("Persistent real-time monitoring enabled")
         } else {
             runCatching { RealtimeMonitorService.stop(app) }
-            emitMessage("已关闭常驻实时监听")
+            emitMessage("Persistent real-time monitoring disabled")
         }
     }
 
@@ -954,10 +954,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             val res = container.fileOpener.openWithSystemApp(item)
             res.onFailure {
-                emitMessage(it.message ?: "无法打开文件")
+                emitMessage(it.message ?: "Unable to open file")
                 if (item.isDir) {
-                    container.fileOpener.copyToClipboard("目录路径", item.path)
-                    emitMessage("已复制目录路径：${item.path}")
+                    container.fileOpener.copyToClipboard("Directory path", item.path)
+                    emitMessage("Directory path copied: ${item.path}")
                 }
             }
         }
@@ -966,14 +966,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun shareItem(item: SearchResultItem) {
         viewModelScope.launch {
             container.fileOpener.shareFile(item).onFailure {
-                emitMessage(it.message ?: "分享失败")
+                emitMessage(it.message ?: "Sharing failed")
             }
         }
     }
 
     fun copyText(label: String, text: String) {
         container.fileOpener.copyToClipboard(label, text)
-        emitMessage("已复制：$text")
+        emitMessage("Copied: $text")
     }
 
     fun openStorageAnalyzer(initialDirPath: String? = null) {
@@ -1046,7 +1046,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     cur.copy(
                         isLoading = false,
                         isRefreshingInBackground = cachedBundle.snap.isStale,
-                        loadingMessage = if (cachedBundle.snap.isStale) "正在后台刷新最新空间变动…" else null,
+                        loadingMessage = if (cachedBundle.snap.isStale) "Refreshing recent storage changes in the background…" else null,
                         snapshot = cachedBundle.snap,
                         currentDirPath = cachedBundle.dirNode?.path ?: cachedBundle.snap.defaultRootPath,
                         activeDirNode = cachedBundle.dirNode,
@@ -1090,7 +1090,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 it.copy(
                     isLoading = !isBackgroundRefresh,
                     isRefreshingInBackground = isBackgroundRefresh,
-                    loadingMessage = if (isBackgroundRefresh) "后台更新空间缓存…" else "正在构建空间缓存…",
+                    loadingMessage = if (isBackgroundRefresh) "Updating storage cache in the background…" else "Building storage cache…",
                     errorMessage = null
                 )
             }
@@ -1159,7 +1159,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         isLoading = false,
                         isRefreshingInBackground = false,
                         loadingMessage = null,
-                        errorMessage = if (it.snapshot == null) (err.message ?: "空间分析失败") else null
+                        errorMessage = if (it.snapshot == null) (err.message ?: "Storage analysis failed") else null
                     )
                 }
             }
@@ -1279,7 +1279,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             val row = withContext(Dispatchers.IO) { db.getFileMetaByPath(path) }
             if (row == null) {
-                emitMessage("文件不在当前索引中，请先刷新")
+                emitMessage("File is not in the current index. Refresh first.")
                 return@launch
             }
             val item = SearchResultItem(
@@ -1335,7 +1335,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     ) {
         val check = DeletionSafetyGuard.evaluate(path)
         if (check.risk == DeletionRisk.BLOCKED) {
-            emitMessage(check.reason ?: "受保护路径，禁止删除")
+            emitMessage(check.reason ?: "Protected path. Deletion is blocked.")
             return
         }
         viewModelScope.launch {
@@ -1361,7 +1361,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         }
                     }
                     if (!deleted) {
-                        throw IllegalStateException(lastErr ?: "权限不足或路径被占用，删除失败")
+                        throw IllegalStateException(lastErr ?: "Deletion failed due to insufficient permissions or a path in use.")
                     }
                     val metaBefore = if (!isDir && knownBytes <= 0L) db.getFileMetaByPath(check.normalizedPath) else null
                     val fileBytes = if (knownBytes > 0L) knownBytes else (metaBefore?.size ?: 0L)
@@ -1386,8 +1386,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
             outcome.onSuccess { removedRows ->
                 val targetName = check.normalizedPath.substringAfterLast('/').ifEmpty { check.normalizedPath }
-                val typeText = if (isDir) "目录" else "文件"
-                emitMessage("已永久删除$typeText「$targetName」（同步清理 $removedRows 条索引）")
+                val typeText = if (isDir) "Directory" else "File"
+                emitMessage("Permanently deleted $typeText “$targetName” (removed $removedRows index entries)")
                 if (reloadAnalyzerAfter) {
                     val fallbackDir = if (isDir && _analyzerState.value.currentDirPath == check.normalizedPath) {
                         WizTreeEngine.parentOf(check.normalizedPath)
@@ -1397,7 +1397,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     reloadAnalyzerFromCacheFast(preferredDirPath = fallbackDir)
                 }
             }.onFailure { err ->
-                emitMessage("删除失败：${err.message ?: "请检查权限"}")
+                emitMessage("Deletion failed: ${err.message ?: "check permissions"}")
             }
         }
     }
@@ -1456,7 +1456,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (normalized.isEmpty()) return
         val curFilter = settings.value.filterConfig
         if (normalized in curFilter.customExcludedPaths) {
-            emitMessage("该目录已在排除列表中")
+            emitMessage("This directory is already excluded")
             return
         }
         val updated = curFilter.copy(

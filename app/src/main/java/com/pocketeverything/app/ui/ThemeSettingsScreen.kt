@@ -134,11 +134,11 @@ fun ThemeSettingsScreen(
 
     val activeColorSourceLabel = when {
         hasCustomBg && settings.extractColorFromBg && settings.customBgSeedArgb != 0 ->
-            "自定义背景图片取色"
+            "Use colors from custom background"
         settings.useDynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
-            "系统壁纸动态颜色 (Monet)"
+            "Dynamic system wallpaper colors (Monet)"
         else ->
-            "精选色盘 · ${settings.themeAccent.label}"
+            "Curated palette · ${settings.themeAccent.label}"
     }
 
     Scaffold(
@@ -148,13 +148,13 @@ fun ThemeSettingsScreen(
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = if (hasCustomBg) Color.Transparent else MaterialTheme.colorScheme.groupedBackdrop
                 ),
-                title = { Text("主题与外观", style = MaterialTheme.typography.titleLarge) },
+                title = { Text("Theme & Appearance", style = MaterialTheme.typography.titleLarge) },
                 navigationIcon = {
                     IconButton(onClick = {
                         haptics.tick()
                         onBack()
                     }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 },
                 actions = {
@@ -164,7 +164,7 @@ fun ThemeSettingsScreen(
                     }) {
                         Icon(Icons.Default.RestartAlt, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("恢复默认", style = MaterialTheme.typography.labelLarge)
+                        Text("Restore defaults", style = MaterialTheme.typography.labelLarge)
                     }
                 }
             )
@@ -190,7 +190,7 @@ fun ThemeSettingsScreen(
 
             // 1. Appearance & Color Scheme
             ThemeGroupCard(
-                title = "外观与色彩方案",
+                title = "Appearance & color scheme",
                 cardColor = cardColor,
                 cardAlpha = cardAlpha,
                 hasCustomBg = hasCustomBg
@@ -211,7 +211,7 @@ fun ThemeSettingsScreen(
                             modifier = Modifier.size(20.dp)
                         )
                         Spacer(Modifier.width(12.dp))
-                        Text("主题模式", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                        Text("Theme mode", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         ThemeMode.entries.forEach { mode ->
@@ -254,7 +254,7 @@ fun ThemeSettingsScreen(
                 // Pure Black AMOLED Dark Mode
                 ThemeSwitchRow(
                     icon = Icons.Default.Contrast,
-                    title = "纯黑深邃底色 (AMOLED)",
+                    title = "Pure black background (AMOLED)",
                     checked = settings.pureBlackDark,
                     onCheckedChange = {
                         haptics.click()
@@ -274,8 +274,8 @@ fun ThemeSettingsScreen(
                     val dynActive = settings.useDynamicColor && !bgOverride
                     ThemeSwitchRow(
                         icon = Icons.Default.Palette,
-                        title = "系统壁纸动态取色",
-                        subtitle = if (bgOverride) "当前由背景图片取色覆盖" else null,
+                        title = "Dynamic colors from system wallpaper",
+                        subtitle = if (bgOverride) "Currently overridden by colors from the background image" else null,
                         badgeContent = {
                             TwoToneSwatchDot(
                                 primary = sysPreviewScheme.primary,
@@ -300,8 +300,8 @@ fun ThemeSettingsScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("动态颜色（跟随系统壁纸）", style = MaterialTheme.typography.bodyMedium)
-                        Text("需 Android 12+", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("Dynamic colors (follow system wallpaper)", style = MaterialTheme.typography.bodyMedium)
+                        Text("Requires Android 12 or later", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
 
@@ -321,7 +321,7 @@ fun ThemeSettingsScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "主题色盘",
+                            text = "Theme palette",
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.Medium
                         )
@@ -372,14 +372,14 @@ fun ThemeSettingsScreen(
 
             // 2. Custom Background & Frosted Glass
             ThemeGroupCard(
-                title = "自定义背景与毛玻璃",
+                title = "Custom background & blur",
                 cardColor = cardColor,
                 cardAlpha = cardAlpha,
                 hasCustomBg = hasCustomBg
             ) {
                 ThemeSwitchRow(
                     icon = Icons.Default.Image,
-                    title = "自定义背景",
+                    title = "Custom background",
                     checked = settings.customBgEnabled && settings.customBgPath.isNotBlank(),
                     onCheckedChange = { want ->
                         haptics.click()
@@ -407,7 +407,7 @@ fun ThemeSettingsScreen(
                     ) {
                         Icon(Icons.Default.Image, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text(if (settings.customBgPath.isBlank()) "选择背景图片" else "更换背景图片")
+                        Text(if (settings.customBgPath.isBlank()) "Choose background image" else "Change background image")
                     }
                     if (settings.customBgPath.isNotBlank()) {
                         OutlinedButton(
@@ -417,7 +417,7 @@ fun ThemeSettingsScreen(
                             },
                             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
                         ) {
-                            Text("清除")
+                            Text("Clear")
                         }
                     }
                 }
@@ -432,7 +432,7 @@ fun ThemeSettingsScreen(
                         }
                         ThemeSwitchRow(
                             icon = Icons.Default.Colorize,
-                            title = "背景图片取色",
+                            title = "Extract colors from background image",
                             badgeContent = if (settings.customBgSeedArgb != 0) {
                                 {
                                     TwoToneSwatchDot(
@@ -465,7 +465,7 @@ fun ThemeSettingsScreen(
                         }
                         MagneticSnapSlider(
                             icon = Icons.Default.Opacity,
-                            title = "卡片不透明度",
+                            title = "Card opacity",
                             valueText = "${(settings.customBgOpacity * 100).roundToInt()}%",
                             value = settings.customBgOpacity,
                             valueRange = 0.00f..1.00f,
@@ -492,7 +492,7 @@ fun ThemeSettingsScreen(
                         }
                         MagneticSnapSlider(
                             icon = Icons.Default.Brightness6,
-                            title = "背景暗度调节",
+                            title = "Background dimming",
                             valueText = "${(settings.customBgDim * 100).roundToInt()}%",
                             value = settings.customBgDim,
                             valueRange = 0.00f..0.80f,
@@ -509,7 +509,7 @@ fun ThemeSettingsScreen(
                         // Blur Background
                         ThemeSwitchRow(
                             icon = Icons.Default.BlurOn,
-                            title = "背景毛玻璃模糊",
+                            title = "Background blur",
                             checked = settings.customBgBlur,
                             onCheckedChange = {
                                 haptics.click()
@@ -522,7 +522,7 @@ fun ThemeSettingsScreen(
 
             // 3. Haptics & Typography Details
             ThemeGroupCard(
-                title = "触感与排版细节",
+                title = "Haptics & typography",
                 cardColor = cardColor,
                 cardAlpha = cardAlpha,
                 hasCustomBg = hasCustomBg
@@ -530,7 +530,7 @@ fun ThemeSettingsScreen(
                 val hapticNodes = remember { (0..10).map { it / 10f } }
                 val hapticQuickNodes = remember {
                     listOf(
-                        SliderQuickNode(0.0f, "关闭"),
+                        SliderQuickNode(0.0f, "Close"),
                         SliderQuickNode(0.2f, "20%"),
                         SliderQuickNode(0.4f, "40%"),
                         SliderQuickNode(0.6f, "60%"),
@@ -541,8 +541,8 @@ fun ThemeSettingsScreen(
                 val pct = (settings.hapticStrength * 100).roundToInt()
                 MagneticSnapSlider(
                     icon = Icons.Default.Vibration,
-                    title = "触感震动强度",
-                    valueText = if (pct <= 0) "关闭 (0%)" else "$pct%",
+                    title = "Haptic feedback strength",
+                    valueText = if (pct <= 0) "Off (0%)" else "$pct%",
                     value = settings.hapticStrength,
                     valueRange = 0f..1f,
                     snapNodes = hapticNodes,
@@ -562,7 +562,7 @@ fun ThemeSettingsScreen(
 
                 ThemeSwitchRow(
                     icon = Icons.Default.FormatSize,
-                    title = "内置等宽字体",
+                    title = "Built-in monospaced font",
                     checked = settings.useMonospaceFont,
                     onCheckedChange = {
                         haptics.click()
@@ -574,7 +574,7 @@ fun ThemeSettingsScreen(
 
                 ThemeSwitchRow(
                     icon = Icons.Default.ViewCompact,
-                    title = "紧凑列表模式",
+                    title = "Compact list mode",
                     checked = settings.compactListMode,
                     onCheckedChange = {
                         haptics.click()
@@ -610,7 +610,7 @@ private fun ThemeLivePreviewCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "实时效果预览",
+                    text = "Live preview",
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.SemiBold
@@ -657,7 +657,7 @@ private fun ThemeLivePreviewCard(
                         )
                         Spacer(Modifier.width(6.dp))
                         Text(
-                            text = "content:违约金",
+                            text = "content:penalty",
                             style = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFamily),
                             color = MaterialTheme.colorScheme.onSurface
                         )
@@ -697,14 +697,14 @@ private fun ThemeLivePreviewCard(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            text = "2026_合作补充协议.pdf",
+                            text = "2026_supplementary_agreement.pdf",
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "今天 14:20",
+                            text = "Today 14:20",
                             style = MaterialTheme.typography.labelSmall.copy(fontFamily = monoFamily),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -722,12 +722,12 @@ private fun ThemeLivePreviewCard(
                         )
                         Spacer(Modifier.width(6.dp))
                         Text(
-                            text = "第三条：逾期十日按万分之五计收 ",
+                            text = "Article 3: A late fee of 0.05% per day applies after ten days overdue. ",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
-                            text = "违约金",
+                            text = "penalty",
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.SemiBold,
                             color = Slate950,
@@ -900,7 +900,7 @@ private fun TwoToneSwatchBall(
             ) {
                 Icon(
                     Icons.Default.Check,
-                    contentDescription = "已选中",
+                    contentDescription = "Selected",
                     tint = Color.White,
                     modifier = Modifier.size(12.dp)
                 )

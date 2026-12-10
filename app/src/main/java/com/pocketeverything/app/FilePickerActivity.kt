@@ -314,7 +314,7 @@ private fun FilePickerContent(
                 listState.scrollToItem(0)
             }
         }.onFailure { err ->
-            snackbarHostState.showSnackbar("加载失败：${err.message ?: "请重试"}")
+            snackbarHostState.showSnackbar("Loading failed: ${err.message ?: "Please try again"}")
         }
         isLoading = false
     }
@@ -333,7 +333,7 @@ private fun FilePickerContent(
                 onDeliverSelection(resolved)
             }.onFailure { err ->
                 isResolving = false
-                snackbarHostState.showSnackbar(err.message ?: "无法读取所选文件")
+                snackbarHostState.showSnackbar(err.message ?: "Unable to read the selected file")
             }
         }
     }
@@ -352,7 +352,7 @@ private fun FilePickerContent(
                         haptics.tick()
                         onCancel()
                     }) {
-                        Icon(Icons.Default.Close, contentDescription = "取消")
+                        Icon(Icons.Default.Close, contentDescription = "Cancel")
                     }
                 },
                 title = {
@@ -361,7 +361,7 @@ private fun FilePickerContent(
                         Spacer(Modifier.width(8.dp))
                         Column {
                             Text(
-                                text = "Pinpoint 选择",
+                                text = "Select with Pinpoint",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.SemiBold,
                                 maxLines = 1,
@@ -369,7 +369,7 @@ private fun FilePickerContent(
                             )
                             if (allowMultiple) {
                                 Text(
-                                    text = "支持多选文件",
+                                    text = "Multiple file selection is supported",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -394,14 +394,14 @@ private fun FilePickerContent(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "已选 ${selectedMap.size} 项",
+                            text = "${selectedMap.size} items selected",
                             style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
                             color = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.weight(1f)
                         )
                         if (selectedMap.isNotEmpty() && !isResolving) {
                             TextButton(onClick = { selectedMap.clear() }) {
-                                Text("清空")
+                                Text("Clear")
                             }
                             Spacer(Modifier.width(4.dp))
                         }
@@ -412,7 +412,7 @@ private fun FilePickerContent(
                                 confirmSelection(selectedMap.values.toList())
                             }
                         ) {
-                            Text(if (isResolving) "处理中…" else "确认选择")
+                            Text(if (isResolving) "Processing…" else "Confirm selection")
                         }
                     }
                 }
@@ -453,7 +453,7 @@ private fun FilePickerContent(
                         }
                     )
                     PickerFilterPill(
-                        label = "全部格式",
+                        label = "All file types",
                         selected = !enforceMimeFilter,
                         onClick = {
                             haptics.tick()
@@ -488,12 +488,12 @@ private fun FilePickerContent(
                         ) {
                             Icon(
                                 Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "返回搜索或上级目录",
+                                contentDescription = "Return to search or parent folder",
                                 modifier = Modifier.size(15.dp)
                             )
                             Spacer(Modifier.width(4.dp))
                             Text(
-                                text = "返回搜索 / 上级",
+                                text = "Back to search / parent",
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Medium
                             )
@@ -601,7 +601,7 @@ private fun PickerSearchField(
             Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                 if (query.isEmpty()) {
                     Text(
-                        text = "搜索文件名、路径或正文…",
+                        text = "Search file names, paths, or document contents…",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
                         maxLines = 1,
@@ -626,7 +626,7 @@ private fun PickerSearchField(
                 IconButton(onClick = { onQueryChange("") }, modifier = Modifier.size(34.dp)) {
                     Icon(
                         Icons.Default.Close,
-                        contentDescription = "清空",
+                        contentDescription = "Clear",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(17.dp)
                     )
@@ -758,7 +758,7 @@ private fun PickerResultRow(
             Spacer(Modifier.width(6.dp))
             Icon(
                 Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = "进入文件夹",
+                contentDescription = "Open folder",
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(18.dp)
             )
@@ -766,7 +766,7 @@ private fun PickerResultRow(
             Spacer(Modifier.width(10.dp))
             Icon(
                 imageVector = if (isSelected) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
-                contentDescription = if (isSelected) "已选中" else "未选中",
+                contentDescription = if (isSelected) "Selected" else "Not selected",
                 tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
                 modifier = Modifier.size(22.dp)
             )
@@ -791,19 +791,19 @@ private fun PickerEmptyIndexState(onOpenMainApp: () -> Unit) {
         )
         Spacer(Modifier.height(10.dp))
         Text(
-            text = "索引库尚为空",
+            text = "The index is empty",
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface
         )
         Spacer(Modifier.height(6.dp))
         Text(
-            text = "请先打开 Pinpoint 完成授权并建立文件索引，之后即可在系统选择器中极速查找文件。",
+            text = "Open Pinpoint first, grant the required permissions, and build the file index. You can then quickly find files from the system picker.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Spacer(Modifier.height(14.dp))
         FilledTonalButton(onClick = onOpenMainApp) {
-            Text("打开 Pinpoint 建库")
+            Text("Open Pinpoint to build the index")
         }
     }
 }
@@ -828,14 +828,14 @@ private fun PickerNoResultsState(
         )
         Spacer(Modifier.height(10.dp))
         Text(
-            text = "无匹配结果",
+            text = "No matching results",
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         if (enforceMimeFilter) {
             Spacer(Modifier.height(8.dp))
             TextButton(onClick = onShowAllFormats) {
-                Text("切换为全部格式")
+                Text("Show all file types")
             }
         }
     }

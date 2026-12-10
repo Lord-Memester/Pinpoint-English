@@ -34,7 +34,7 @@ class PdfExtractor(
 
             val totalPages = minOf(doc.numberOfPages, maxPages)
             if (totalPages <= 0) {
-                return ExtractionResult.Failed(Tier2Status.SCANNED_OR_EMPTY, "PDF 无页面")
+                return ExtractionResult.Failed(Tier2Status.SCANNED_OR_EMPTY, "PDF contains no pages")
             }
 
             val stripper = PDFTextStripper().apply {
@@ -61,18 +61,18 @@ class PdfExtractor(
 
             val nonWhitespaceCount = sb.count { !it.isWhitespace() }
             if (nonWhitespaceCount < 4) {
-                ExtractionResult.Failed(Tier2Status.SCANNED_OR_EMPTY, "扫描版 PDF 或无内嵌文字层")
+                ExtractionResult.Failed(Tier2Status.SCANNED_OR_EMPTY, "Scanned PDF or PDF without an embedded text layer")
             } else {
                 ExtractionResult.Success(sb.toString().trim())
             }
         } catch (_: InvalidPasswordException) {
-            ExtractionResult.Failed(Tier2Status.ENCRYPTED, "PDF 已加密")
+            ExtractionResult.Failed(Tier2Status.ENCRYPTED, "PDF is encrypted")
         } catch (t: Throwable) {
             val msg = t.message.orEmpty()
             if (msg.contains("password", ignoreCase = true) || msg.contains("encrypt", ignoreCase = true)) {
-                ExtractionResult.Failed(Tier2Status.ENCRYPTED, "PDF 已加密")
+                ExtractionResult.Failed(Tier2Status.ENCRYPTED, "PDF is encrypted")
             } else {
-                ExtractionResult.Failed(Tier2Status.ERROR, msg.ifBlank { "PDF 解析失败" })
+                ExtractionResult.Failed(Tier2Status.ERROR, msg.ifBlank { "Failed to parse PDF" })
             }
         } finally {
             runCatching { doc?.close() }

@@ -71,7 +71,7 @@ fun FileDetailDialog(
                     tint = MaterialTheme.colorScheme.error
                 )
             },
-            title = { Text(if (item.isDir) "确认永久删除整个目录？" else "确认永久删除文件？") },
+            title = { Text(if (item.isDir) "Permanently delete this entire folder?" else "Permanently delete this file?") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
@@ -82,14 +82,14 @@ fun FileDetailDialog(
                     )
                     if (!item.isDir) {
                         Text(
-                            text = "大小 ${FormatUtils.formatBytes(item.size)}",
+                            text = "Size: ${FormatUtils.formatBytes(item.size)}",
                             style = MaterialTheme.typography.labelLarge,
                             fontFamily = FontFamily.Monospace,
                             color = MaterialTheme.colorScheme.error
                         )
                     } else {
                         Text(
-                            text = "目录内所有子文件与子目录将被直接从磁盘移除，无法恢复。",
+                            text = "All files and subfolders in this directory will be permanently removed from disk. This cannot be undone.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error
                         )
@@ -121,12 +121,12 @@ fun FileDetailDialog(
                         contentColor = MaterialTheme.colorScheme.onError
                     )
                 ) {
-                    Text("永久删除")
+                    Text("Delete permanently")
                 }
             },
             dismissButton = {
                 TextButton(onClick = { confirmDelete = false }) {
-                    Text("取消")
+                    Text("Cancel")
                 }
             }
         )
@@ -155,13 +155,13 @@ fun FileDetailDialog(
                     thickness = 0.5.dp,
                     color = MaterialTheme.colorScheme.outlineVariant
                 )
-                DetailRow("类型", if (item.isDir) "文件夹" else item.ext.uppercase().ifBlank { "文件" })
+                DetailRow("Type", if (item.isDir) "Folder" else item.ext.uppercase().ifBlank { "File" })
                 if (!item.isDir) {
-                    DetailRow("大小", "${FormatUtils.formatBytes(item.size)} (${item.size} B)")
+                    DetailRow("Size", "${FormatUtils.formatBytes(item.size)} (${item.size} B)")
                 }
-                DetailRow("修改", FormatUtils.formatDateTime(item.mtime))
-                DetailRow("来源", item.accessMode.label)
-                DetailRow("正文", item.tier2Status.label)
+                DetailRow("Modified", FormatUtils.formatDateTime(item.mtime))
+                DetailRow("Source", item.accessMode.label)
+                DetailRow("Content", item.tier2Status.label)
             }
         },
         confirmButton = {
@@ -182,7 +182,7 @@ fun FileDetailDialog(
                     ) {
                         Icon(Icons.Default.Description, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text(if (item.isDir) "浏览子项" else "内置预览")
+                        Text(if (item.isDir) "Browse contents" else "Built-in preview")
                     }
                     Button(
                         onClick = {
@@ -193,7 +193,7 @@ fun FileDetailDialog(
                     ) {
                         Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("系统打开")
+                        Text("Open with system app")
                     }
                 }
                 Row(
@@ -209,7 +209,7 @@ fun FileDetailDialog(
                     ) {
                         Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("复制路径")
+                        Text("Copy path")
                     }
                     if (!item.isDir) {
                         OutlinedButton(
@@ -221,7 +221,7 @@ fun FileDetailDialog(
                         ) {
                             Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(4.dp))
-                            Text("分享")
+                            Text("Share")
                         }
                     } else {
                         OutlinedButton(
@@ -233,7 +233,7 @@ fun FileDetailDialog(
                         ) {
                             Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(4.dp))
-                            Text("刷新目录")
+                            Text("Refresh directory")
                         }
                     }
                 }
@@ -250,7 +250,7 @@ fun FileDetailDialog(
                     ) {
                         Icon(Icons.Default.AccountTree, contentDescription = null, modifier = Modifier.size(17.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("空间定位")
+                        Text("Locate in storage tree")
                     }
                     OutlinedButton(
                         onClick = { confirmDelete = true },
@@ -271,7 +271,7 @@ fun FileDetailDialog(
                             modifier = Modifier.size(17.dp)
                         )
                         Spacer(Modifier.width(4.dp))
-                        Text(if (deleteBlocked) "受保护" else "永久删除")
+                        Text(if (deleteBlocked) "Protected" else "Delete permanently")
                     }
                 }
                 Row(
@@ -281,8 +281,8 @@ fun FileDetailDialog(
                     TextButton(onClick = {
                         onCopyName()
                         onDismiss()
-                    }) { Text("复制文件名") }
-                    TextButton(onClick = onDismiss) { Text("关闭") }
+                    }) { Text("Copy file name") }
+                    TextButton(onClick = onDismiss) { Text("Close") }
                 }
             }
         }

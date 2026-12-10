@@ -24,7 +24,7 @@ class TxtMdExtractor(
             val probeCap = if (maxBytes > 0L) minOf(PROBE_BYTES.toLong(), maxBytes).toInt() else PROBE_BYTES
             val probe = readUpTo(bounded, probeCap)
             if (probe.isEmpty()) {
-                return ExtractionResult.Failed(Tier2Status.SCANNED_OR_EMPTY, "空文本文件")
+                return ExtractionResult.Failed(Tier2Status.SCANNED_OR_EMPTY, "Empty text file")
             }
             val probeTruncated = probe.size == probeCap && (maxBytes <= 0L || maxBytes > PROBE_BYTES)
 
@@ -47,12 +47,12 @@ class TxtMdExtractor(
             }
 
             if (sb.isBlank()) {
-                ExtractionResult.Failed(Tier2Status.SCANNED_OR_EMPTY, "空白文本")
+                ExtractionResult.Failed(Tier2Status.SCANNED_OR_EMPTY, "Blank text")
             } else {
                 ExtractionResult.Success(sb.toString())
             }
         } catch (t: Throwable) {
-            ExtractionResult.Failed(Tier2Status.ERROR, t.message ?: "文本读取失败")
+            ExtractionResult.Failed(Tier2Status.ERROR, t.message ?: "Failed to read text")
         }
     }
 

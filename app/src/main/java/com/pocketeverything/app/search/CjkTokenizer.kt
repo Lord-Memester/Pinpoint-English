@@ -109,7 +109,7 @@ object CjkTokenizer {
     }
 
     /**
-     * Decomposes a user search literal (e.g., "采购合同", "2026年报", "税", "budget")
+     * Decomposes a user search literal (e.g., "purchase contract", "2026 annual report", "tax", "budget")
      * into FTS5 phrase sequences and required CJK unigrams.
      */
     fun analyzeQueryLiteral(rawLiteral: String): QueryFragments {

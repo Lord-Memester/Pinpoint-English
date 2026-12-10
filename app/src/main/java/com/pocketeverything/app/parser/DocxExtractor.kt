@@ -49,12 +49,12 @@ class DocxExtractor(
 
             val text = sb.toString().trim()
             if (text.isEmpty()) {
-                ExtractionResult.Failed(Tier2Status.SCANNED_OR_EMPTY, "DOCX 无可提取文字")
+                ExtractionResult.Failed(Tier2Status.SCANNED_OR_EMPTY, "No extractable text in DOCX file")
             } else {
                 ExtractionResult.Success(text)
             }
         } catch (t: Throwable) {
-            ExtractionResult.Failed(Tier2Status.ERROR, t.message ?: "DOCX 解析失败")
+            ExtractionResult.Failed(Tier2Status.ERROR, t.message ?: "Failed to parse DOCX file")
         }
     }
 

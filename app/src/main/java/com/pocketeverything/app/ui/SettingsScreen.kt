@@ -191,13 +191,13 @@ fun SettingsScreen(
                     containerColor = pageBackdrop,
                     titleContentColor = MaterialTheme.colorScheme.onBackground
                 ),
-                title = { Text("设置", style = MaterialTheme.typography.titleLarge) },
+                title = { Text("Settings", style = MaterialTheme.typography.titleLarge) },
                 navigationIcon = {
                     IconButton(onClick = {
                         haptics.tick()
                         onBack()
                     }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 }
             )
@@ -237,9 +237,9 @@ fun SettingsScreen(
                                 overflow = TextOverflow.Ellipsis
                             )
                             val statusText: Pair<String, Color>? = when (updateState) {
-                                is UpdateCheckState.UpToDate -> "已是最新版本" to Emerald400
-                                is UpdateCheckState.Available -> "发现新版本 ${updateState.info.tagName}" to MaterialTheme.colorScheme.primary
-                                is UpdateCheckState.Error -> "检查失败：${updateState.message}" to Rose400
+                                is UpdateCheckState.UpToDate -> "You are up to date" to Emerald400
+                                is UpdateCheckState.Available -> "New version available: ${updateState.info.tagName}" to MaterialTheme.colorScheme.primary
+                                is UpdateCheckState.Error -> "Update check failed: ${updateState.message}" to Rose400
                                 else -> null
                             }
                             if (statusText != null) {
@@ -266,9 +266,9 @@ fun SettingsScreen(
                                     strokeWidth = 2.dp
                                 )
                                 Spacer(Modifier.width(5.dp))
-                                Text("检测中", style = MaterialTheme.typography.labelMedium)
+                                Text("Checking…", style = MaterialTheme.typography.labelMedium)
                             } else {
-                                Text("检查更新", style = MaterialTheme.typography.labelMedium)
+                                Text("Check for updates", style = MaterialTheme.typography.labelMedium)
                             }
                         }
                     }
@@ -284,7 +284,7 @@ fun SettingsScreen(
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Text(
-                            text = "更新通道",
+                            text = "Update channel",
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.heightIn(min = 48.dp).wrapContentHeight(Alignment.CenterVertically).padding(end = 12.dp)
                         )
@@ -298,7 +298,7 @@ fun SettingsScreen(
                                 modifier = Modifier.padding(2.dp),
                                 horizontalArrangement = Arrangement.spacedBy(2.dp)
                             ) {
-                                listOf("正式版" to 1, "含测试版" to 2, "关闭" to 0).forEach { (label, idx) ->
+                                listOf("Stable" to 1, "Include beta releases" to 2, "Close" to 0).forEach { (label, idx) ->
                                     val selected = channelIndex == idx
                                     Surface(
                                         onClick = {
@@ -341,7 +341,7 @@ fun SettingsScreen(
             }
 
             // 1. Access Mode & Permissions (collapsed by default; shows current active mode only)
-            SettingsSection(title = "访问模式与权限", cardColor = cardColor) {
+            SettingsSection(title = "Access modes & permissions", cardColor = cardColor) {
                 val activeMode = settings.accessMode
                 val activeStatus = modeStatuses[activeMode]
                 Row(
@@ -372,7 +372,7 @@ fun SettingsScreen(
                     Spacer(Modifier.width(6.dp))
                     Icon(
                         imageVector = if (expandModes) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                        contentDescription = if (expandModes) "收起模式选择" else "切换访问模式",
+                        contentDescription = if (expandModes) "Collapse mode selection" else "Switch access mode",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(20.dp)
                     )
@@ -417,7 +417,7 @@ fun SettingsScreen(
                                             onClick = onRequestStoragePermission,
                                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
                                         ) {
-                                            Text("去授权", style = MaterialTheme.typography.labelMedium)
+                                            Text("Grant access", style = MaterialTheme.typography.labelMedium)
                                         }
                                     }
                                     mode == AccessMode.SHIZUKU -> {
@@ -435,10 +435,10 @@ fun SettingsScreen(
                                                     modifier = Modifier.padding(start = 8.dp, end = 4.dp, top = 3.dp, bottom = 3.dp),
                                                     verticalAlignment = Alignment.CenterVertically
                                                 ) {
-                                                    Text("指引", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Medium)
+                                                    Text("Guide", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Medium)
                                                     Icon(
                                                         Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                                        contentDescription = "Shizuku 指引",
+                                                        contentDescription = "Shizuku guide",
                                                         modifier = Modifier.size(14.dp)
                                                     )
                                                 }
@@ -460,7 +460,7 @@ fun SettingsScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text("重新检测模式与权限状态", style = MaterialTheme.typography.bodyMedium)
+                            Text("Recheck mode and permission status", style = MaterialTheme.typography.bodyMedium)
                             Icon(
                                 Icons.Default.Refresh,
                                 contentDescription = null,
@@ -471,19 +471,19 @@ fun SettingsScreen(
                     }
                 }
                 SettingsDivider()
-                ToggleRow(title = "切换模式时清理索引",
-                    subtitle = "关闭时保留其他模式的记录与正文缓存；开启后在扫描完成时清理",
+                ToggleRow(title = "Clear index when switching modes",
+                    subtitle = "When off, records and extracted text from other modes are retained. When on, they are cleared after scanning completes.",
                     checked = settings.clearIndexOnModeSwitch,
                     onCheckedChange = onSetClearIndexOnModeSwitch)
                 SettingsDivider()
-                ToggleRow(title = "显示其他模式保留的记录",
-                    subtitle = "在搜索与空间透视中显示高权限模式留下的记录",
+                ToggleRow(title = "Show records retained from other modes",
+                    subtitle = "Show records left by higher-privilege modes in Search and Storage Analyzer.",
                     checked = settings.showRetainedModeRecords,
                     onCheckedChange = onSetShowRetainedModeRecords)
             }
 
             // 3. Index & Sync Management (with live progress, go-home shortcut & explicit errors)
-            SettingsSection(title = "索引与同步", cardColor = cardColor) {
+            SettingsSection(title = "Indexing & synchronization", cardColor = cardColor) {
                 val stats = indexProgress.stats
                 val tier1Busy = indexProgress.tier1Phase != Tier1Phase.IDLE
                 val tier2Busy = indexProgress.tier2Phase != Tier2Phase.IDLE
@@ -493,13 +493,13 @@ fun SettingsScreen(
                         .padding(vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    MetricColumn(label = "总条目", value = "${stats.totalEntries}", modifier = Modifier.weight(1f))
+                    MetricColumn(label = "Total items", value = "${stats.totalEntries}", modifier = Modifier.weight(1f))
                     VerticalDivider(modifier = Modifier.height(28.dp), thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant)
-                    MetricColumn(label = "已提正文", value = "${stats.indexedDocs}", modifier = Modifier.weight(1f))
+                    MetricColumn(label = "Extracted text", value = "${stats.indexedDocs}", modifier = Modifier.weight(1f))
                     VerticalDivider(modifier = Modifier.height(28.dp), thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant)
-                    MetricColumn(label = "待抽队列", value = "${stats.pendingDocs}", modifier = Modifier.weight(1f))
+                    MetricColumn(label = "Pending extraction", value = "${stats.pendingDocs}", modifier = Modifier.weight(1f))
                     VerticalDivider(modifier = Modifier.height(28.dp), thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant)
-                    MetricColumn(label = "库体积", value = FormatUtils.formatBytes(stats.dbSizeBytes), modifier = Modifier.weight(1f))
+                    MetricColumn(label = "Index size", value = FormatUtils.formatBytes(stats.dbSizeBytes), modifier = Modifier.weight(1f))
                 }
 
                 if (tier1Busy || tier2Busy) {
@@ -520,7 +520,7 @@ fun SettingsScreen(
                             text = if (tier1Busy) {
                                 indexProgress.statusMessage
                             } else {
-                                "正在后台提取正文 · 已处理 ${indexProgress.tier2ProcessedCount} / 剩余 ${indexProgress.tier2PendingCount}"
+                                "Extracting document contents in the background · ${indexProgress.tier2ProcessedCount} processed / ${indexProgress.tier2PendingCount} remaining"
                             },
                             style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                             color = MaterialTheme.colorScheme.primary,
@@ -529,12 +529,12 @@ fun SettingsScreen(
                         TextButton(
                             onClick = onBack,
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
-                        ) { Text("去首页看进度", style = MaterialTheme.typography.labelSmall) }
+                        ) { Text("View progress on Home", style = MaterialTheme.typography.labelSmall) }
                         if (tier1Busy) {
                             TextButton(
                                 onClick = onCancelScan,
                                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
-                            ) { Text("取消", style = MaterialTheme.typography.labelSmall) }
+                            ) { Text("Cancel", style = MaterialTheme.typography.labelSmall) }
                         }
                     }
                 } else if (!indexProgress.errorMessage.isNullOrBlank()) {
@@ -557,7 +557,7 @@ fun SettingsScreen(
                             TextButton(
                                 onClick = onDismissScanError,
                                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
-                            ) { Text("知道了", style = MaterialTheme.typography.labelSmall) }
+                            ) { Text("Got it", style = MaterialTheme.typography.labelSmall) }
                         }
                     }
                 } else {
@@ -581,7 +581,7 @@ fun SettingsScreen(
                     ) {
                         Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(17.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("增量同步")
+                        Text("Incremental sync")
                     }
                     Button(
                         onClick = onFullRebuild,
@@ -590,13 +590,13 @@ fun SettingsScreen(
                     ) {
                         Icon(Icons.Default.DeleteSweep, contentDescription = null, modifier = Modifier.size(17.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text(if (tier1Busy) "重建中…" else "重建全库")
+                        Text(if (tier1Busy) "Rebuilding…" else "Rebuild full index")
                     }
                 }
 
                 SettingsDivider()
                 ToggleRow(
-                    title = "后台实时监控",
+                    title = "Background real-time monitoring",
                     checked = settings.realtimeMonitorEnabled,
                     onCheckedChange = { wantEnable ->
                         if (wantEnable && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -609,13 +609,13 @@ fun SettingsScreen(
             }
 
             // 4. Appearance, Search & Preview Behavior
-            SettingsSection(title = "外观与搜索", cardColor = cardColor) {
+            SettingsSection(title = "Appearance & search", cardColor = cardColor) {
                 val themeSummary = buildString {
                     append(settings.themeMode.label)
                     append(" · ")
                     when {
-                        hasCustomBg && settings.extractColorFromBg && settings.customBgSeedArgb != 0 -> append("背景图取色")
-                        settings.useDynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> append("系统动态色")
+                        hasCustomBg && settings.extractColorFromBg && settings.customBgSeedArgb != 0 -> append("Background image colors")
+                        settings.useDynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> append("System dynamic colors")
                         else -> append(settings.themeAccent.label)
                     }
                 }
@@ -629,7 +629,7 @@ fun SettingsScreen(
                         .padding(vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("主题与外观", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                    Text("Theme & Appearance", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                     Spacer(Modifier.width(8.dp))
                     TwoToneSwatchDot(
                         primary = MaterialTheme.colorScheme.primary,
@@ -646,33 +646,33 @@ fun SettingsScreen(
                     Spacer(Modifier.width(2.dp))
                     Icon(
                         Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                        contentDescription = "进入主题设置",
+                        contentDescription = "Open theme settings",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(20.dp)
                     )
                 }
                 SettingsDivider()
                 ToggleRow(
-                    title = "点击优先内置预览",
+                    title = "Prefer built-in preview when tapping files",
                     checked = settings.openContentHitsInPreview,
                     onCheckedChange = onSetPreviewPreference
                 )
                 SettingsDivider()
                 ToggleRow(
-                    title = "空搜索时显示最近文件",
+                    title = "Show recent files when the search is empty",
                     checked = settings.showRecentOnEmptyQuery,
                     onCheckedChange = onSetShowRecentOnEmpty
                 )
                 SettingsDivider()
                 ToggleRow(
-                    title = "系统文件选择器入口",
-                    subtitle = "在微信、浏览器等外部应用选文时提供 Pinpoint 入口",
+                    title = "System file picker integration",
+                    subtitle = "Show Pinpoint when selecting files from external apps such as WeChat and browsers.",
                     checked = settings.systemFilePickerEnabled,
                     onCheckedChange = onSetSystemFilePickerEnabled
                 )
                 SettingsDivider()
                 NavigationRow(
-                    title = "重看新手操作引导",
+                    title = "Show the welcome guide again",
                     onClick = onReplayOnboarding
                 )
             }
@@ -682,12 +682,12 @@ fun SettingsScreen(
                 FilterConfig.normalizePaths(cfg.customExcludedPaths) != FilterConfig.DEFAULT_EXCLUDED_PATHS ||
                 cfg.customIncludedPaths.isNotEmpty()
             SettingsSection(
-                title = "目录规则",
+                title = "Directory rules",
                 cardColor = cardColor,
                 trailingAction = if (hasCustomFilterSettings) {
                     {
                         Text(
-                            text = "恢复默认",
+                            text = "Restore defaults",
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier
@@ -711,7 +711,7 @@ fun SettingsScreen(
                 if (settings.accessMode == AccessMode.ROOT) {
                     val currentRootScope = cfg.rootDataScope()
                     Text(
-                        text = "Root /data 范围",
+                        text = "Root /data scope",
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Medium
                     )
@@ -733,10 +733,10 @@ fun SettingsScreen(
                         }
                     }
                     val rootScopeHint = when (currentRootScope) {
-                        RootDataScope.EXCLUDE_ALL -> "跳过整个 /data 分区，扫描最快且减少系统干扰"
-                        RootDataScope.EXCLUDE_PRIVATE -> "排除 /data/data 等应用私有目录，保留其余系统数据"
-                        RootDataScope.INCLUDE_ALL -> "包含全部 /data 目录（含应用私有数据区）"
-                        null -> "已通过下方排除列表自定义 /data 扫描范围"
+                        RootDataScope.EXCLUDE_ALL -> "Skip the entire /data partition for the fastest scan and minimal system interference."
+                        RootDataScope.EXCLUDE_PRIVATE -> "Exclude app-private directories such as /data/data while keeping other system data."
+                        RootDataScope.INCLUDE_ALL -> "Include all /data directories, including app-private data."
+                        null -> "The /data scan scope is customized using the exclusion list below."
                     }
                     Text(
                         text = rootScopeHint,
@@ -748,7 +748,7 @@ fun SettingsScreen(
                 }
 
                 ToggleRow(
-                    title = "自动跳过缓存与缩略图目录",
+                    title = "Automatically skip cache and thumbnail directories",
                     checked = cfg.skipNoiseCaches,
                     onCheckedChange = {
                         onUpdateFilterConfig(cfg.copy(skipNoiseCaches = it, deduplicateMounts = true))
@@ -757,13 +757,13 @@ fun SettingsScreen(
                 SettingsDivider()
 
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChipPill(label = "白名单 ${cfg.customIncludedPaths.size}", selected = editWhitelist,
+                    FilterChipPill(label = "Allowlist (${cfg.customIncludedPaths.size})", selected = editWhitelist,
                         modifier = Modifier.weight(1f), onClick = { editWhitelist = true; haptics.tick() })
-                    FilterChipPill(label = "黑名单 ${cfg.customExcludedPaths.size}", selected = !editWhitelist,
+                    FilterChipPill(label = "Blocklist (${cfg.customExcludedPaths.size})", selected = !editWhitelist,
                         modifier = Modifier.weight(1f), onClick = { editWhitelist = false; haptics.tick() })
                 }
-                Text(text = if (editWhitelist) "仅索引白名单内的目录；为空时不限范围。黑名单始终优先。"
-                        else "跳过黑名单目录及其全部子目录，两份规则同时生效。",
+                Text(text = if (editWhitelist) "Index only allowlisted directories. An empty allowlist means no restriction. The blocklist always takes precedence."
+                        else "Skip blocklisted directories and all their subdirectories. Both rules apply simultaneously.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(vertical = 10.dp))
                 val rulePaths = if (editWhitelist) cfg.customIncludedPaths else cfg.customExcludedPaths
@@ -772,7 +772,7 @@ fun SettingsScreen(
                         Icon(Icons.Default.Folder, null, tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(20.dp))
                         Column(Modifier.weight(1f).padding(horizontal = 10.dp, vertical = 8.dp)) {
-                            Text(path.substringAfterLast('/').ifEmpty { "根目录" }, style = MaterialTheme.typography.bodyMedium)
+                            Text(path.substringAfterLast('/').ifEmpty { "Root directory" }, style = MaterialTheme.typography.bodyMedium)
                             Text(path, style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
@@ -780,17 +780,17 @@ fun SettingsScreen(
                             val paths = rulePaths.filterNot { it == path }
                             onUpdateFilterConfig(if (editWhitelist) cfg.copy(customIncludedPaths = paths)
                                 else cfg.copy(customExcludedPaths = paths))
-                        }) { Text("移除") }
+                        }) { Text("Remove") }
                     }
                 }
                 if (rulePaths.isEmpty()) {
-                    Text(if (editWhitelist) "未限定目录" else "未排除任何目录",
+                    Text(if (editWhitelist) "No directory restrictions" else "No directories excluded",
                         style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 10.dp))
                 }
                 if (cfg.customIncludedPaths.any { included -> cfg.customExcludedPaths.any { excluded ->
                     excluded == "/" || included == excluded || included.startsWith("$excluded/")
                 } }) {
-                    Text("部分白名单目录被黑名单或 Root /data 范围排除，请调整冲突规则。",
+                    Text("Some allowlisted directories are excluded by the blocklist or Root /data scope. Resolve the conflicting rules.",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                 }
                 FilledTonalButton(onClick = {
@@ -799,7 +799,7 @@ fun SettingsScreen(
                 }, modifier = Modifier.fillMaxWidth()) {
                     Icon(Icons.Default.Add, null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text(if (editWhitelist) "添加白名单目录" else "添加黑名单目录")
+                    Text(if (editWhitelist) "Add allowlist directory" else "Add blocklist directory")
                 }
             }
 
@@ -816,12 +816,12 @@ fun SettingsScreen(
                 cfg.tier2PriorityOrder != FilterConfig.DEFAULT_TIER2_PRIORITY_ORDER
 
             SettingsSection(
-                title = "文档正文索引",
+                title = "Document content indexing",
                 cardColor = cardColor,
                 trailingAction = if (hasCustomTier2Settings) {
                     {
                         Text(
-                            text = "恢复默认",
+                            text = "Restore defaults",
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier
@@ -852,7 +852,7 @@ fun SettingsScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "解析目录",
+                        text = "Content extraction directories",
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Medium,
                         modifier = Modifier.weight(1f)
@@ -868,7 +868,7 @@ fun SettingsScreen(
                         ) {
                             Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(14.dp))
                             Spacer(Modifier.width(3.dp))
-                            Text("添加", style = MaterialTheme.typography.labelMedium)
+                            Text("Add", style = MaterialTheme.typography.labelMedium)
                         }
                     }
                 }
@@ -878,7 +878,7 @@ fun SettingsScreen(
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     FilterChipPill(
-                        label = "指定目录",
+                        label = "Choose directories",
                         selected = isCustomScope,
                         modifier = Modifier.weight(1f),
                         onClick = {
@@ -887,7 +887,7 @@ fun SettingsScreen(
                         }
                     )
                     FilterChipPill(
-                        label = "用户存储",
+                        label = "User storage",
                         selected = isStorageScope,
                         modifier = Modifier.weight(1f),
                         onClick = {
@@ -896,7 +896,7 @@ fun SettingsScreen(
                         }
                     )
                     FilterChipPill(
-                        label = "全部分区",
+                        label = "All partitions",
                         selected = isAllScope,
                         modifier = Modifier.weight(1f),
                         onClick = {
@@ -906,9 +906,9 @@ fun SettingsScreen(
                     )
                 }
                 val tier2ScopeHint = when {
-                    isCustomScope -> "仅提取下方已添加目录内的文档正文"
-                    isStorageScope -> "仅提取内部存储与外置卡中的文档正文（/storage/...），跳过系统区"
-                    else -> "不限目录，所有已索引分区内的支持文档均提取正文"
+                    isCustomScope -> "Extract document contents only from the directories added below."
+                    isStorageScope -> "Extract document contents only from internal storage and external SD cards (/storage/...). Skip system partitions."
+                    else -> "No directory restriction. Extract contents from supported documents in all indexed partitions."
                 }
                 Text(
                     text = tier2ScopeHint,
@@ -939,14 +939,14 @@ fun SettingsScreen(
                 SettingsDivider()
 
                 DocSizeLimitSlider(
-                    title = "TXT / MD 上限",
+                    title = "TXT / MD size limit",
                     currentMb = maxTxtMbDraft,
                     onDraftChange = { maxTxtMbDraft = it },
                     onCommitMb = { mb ->
                         onUpdateFilterConfig(cfg.copy(maxTxtMdBytes = mb.toLong() * 1024L * 1024L))
                     },
                     onOpenExactInput = {
-                        exactLimitTarget = Triple("TXT / MD 上限 (MB)", maxTxtMbDraft) { mb ->
+                        exactLimitTarget = Triple("TXT / MD limit (MB)", maxTxtMbDraft) { mb ->
                             maxTxtMbDraft = mb
                             onUpdateFilterConfig(cfg.copy(maxTxtMdBytes = mb.toLong() * 1024L * 1024L))
                         }
@@ -955,14 +955,14 @@ fun SettingsScreen(
                 )
 
                 DocSizeLimitSlider(
-                    title = "Word (.docx) 上限",
+                    title = "Word (.docx) size limit",
                     currentMb = maxDocxMbDraft,
                     onDraftChange = { maxDocxMbDraft = it },
                     onCommitMb = { mb ->
                         onUpdateFilterConfig(cfg.copy(maxDocxBytes = mb.toLong() * 1024L * 1024L))
                     },
                     onOpenExactInput = {
-                        exactLimitTarget = Triple("Word (.docx) 上限 (MB)", maxDocxMbDraft) { mb ->
+                        exactLimitTarget = Triple("Word (.docx) limit (MB)", maxDocxMbDraft) { mb ->
                             maxDocxMbDraft = mb
                             onUpdateFilterConfig(cfg.copy(maxDocxBytes = mb.toLong() * 1024L * 1024L))
                         }
@@ -971,14 +971,14 @@ fun SettingsScreen(
                 )
 
                 DocSizeLimitSlider(
-                    title = "PDF 上限",
+                    title = "PDF size limit",
                     currentMb = maxPdfMbDraft,
                     onDraftChange = { maxPdfMbDraft = it },
                     onCommitMb = { mb ->
                         onUpdateFilterConfig(cfg.copy(maxPdfBytes = mb.toLong() * 1024L * 1024L))
                     },
                     onOpenExactInput = {
-                        exactLimitTarget = Triple("PDF 上限 (MB)", maxPdfMbDraft) { mb ->
+                        exactLimitTarget = Triple("PDF limit (MB)", maxPdfMbDraft) { mb ->
                             maxPdfMbDraft = mb
                             onUpdateFilterConfig(cfg.copy(maxPdfBytes = mb.toLong() * 1024L * 1024L))
                         }
@@ -989,7 +989,7 @@ fun SettingsScreen(
                 SettingsDivider()
 
                 Text(
-                    text = "提取优先级",
+                    text = "Extraction priority",
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Medium
                 )
@@ -1022,9 +1022,9 @@ fun SettingsScreen(
                 val initialRoot = if (settings.accessMode == AccessMode.ROOT) "/" else "/storage/emulated/0"
                 DirectoryPickerDialog(
                     title = when (targetType) {
-                        DirPickTarget.EXCLUDE -> "添加黑名单目录"
-                        DirPickTarget.INCLUDE -> "添加白名单目录"
-                        DirPickTarget.TIER2_ALLOW -> "选择正文解析目录"
+                        DirPickTarget.EXCLUDE -> "Add blocklist directory"
+                        DirPickTarget.INCLUDE -> "Add allowlist directory"
+                        DirPickTarget.TIER2_ALLOW -> "Choose content extraction directories"
                     },
                     initialPath = initialRoot,
                     allowRootLevel = settings.accessMode == AccessMode.ROOT,
@@ -1066,22 +1066,22 @@ fun SettingsScreen(
             }
 
             // 6. Updates, About & Open Source (consolidated at bottom for a clean first screen)
-            SettingsSection(title = "关于与更新", cardColor = cardColor) {
+            SettingsSection(title = "About & updates", cardColor = cardColor) {
                 NavigationRow(
-                    title = "版本更新日志",
+                    title = "Release notes",
                     onClick = onOpenChangelog
                 )
                 SettingsDivider()
                 NavigationRow(
-                    title = "版本发布页 (Releases)",
+                    title = "Release page (Releases)",
                     onClick = { onOpenUrl("${BuildConfig.GITHUB_URL}/releases") }
                 )
                 SettingsDivider()
-                InfoRow("开发者", BuildConfig.DEVELOPER_NAME)
+                InfoRow("Developer", BuildConfig.DEVELOPER_NAME)
                 SettingsDivider()
-                InfoRow("构建日期", "${BuildConfig.BUILD_DATE} (${BuildConfig.GIT_HASH})")
+                InfoRow("Build date", "${BuildConfig.BUILD_DATE} (${BuildConfig.GIT_HASH})")
                 SettingsDivider()
-                InfoRow("开源协议", "GNU GPLv3")
+                InfoRow("Open-source license", "GNU GPLv3")
                 SettingsDivider()
                 Row(
                     modifier = Modifier
@@ -1091,7 +1091,7 @@ fun SettingsScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("GitHub 仓库", style = MaterialTheme.typography.bodyMedium)
+                        Text("GitHub repository", style = MaterialTheme.typography.bodyMedium)
                         Text(
                             BuildConfig.GITHUB_REPO,
                             style = MaterialTheme.typography.labelMedium,
@@ -1105,14 +1105,14 @@ fun SettingsScreen(
                     ) {
                         Icon(
                             Icons.Default.ContentCopy,
-                            contentDescription = "复制仓库地址",
+                            contentDescription = "Copy repository URL",
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(17.dp)
                         )
                     }
                     Icon(
                         Icons.AutoMirrored.Filled.OpenInNew,
-                        contentDescription = "打开仓库",
+                        contentDescription = "Open repository",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(18.dp)
                     )
@@ -1139,7 +1139,7 @@ fun UpdateAvailableDialog(
     val codeFg = MaterialTheme.colorScheme.primary
     val renderedNotes = remember(info.releaseNotes, headingColor, codeBg, codeFg) {
         FormatUtils.renderMarkdown(
-            markdown = info.releaseNotes.ifBlank { "包含性能改进与问题修复。" },
+            markdown = info.releaseNotes.ifBlank { "Includes performance improvements and bug fixes." },
             headingColor = headingColor,
             codeBg = codeBg,
             codeFg = codeFg
@@ -1157,14 +1157,14 @@ fun UpdateAvailableDialog(
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Text(
-                    text = "发现新版本 ${info.tagName}",
+                    text = "New version available: ${info.tagName}",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.weight(1f)
                 )
                 if (info.isPrerelease) {
                     ChangelogBadge(
-                        text = "测试版",
+                        text = "Beta",
                         bg = MaterialTheme.colorScheme.surfaceContainerHigh,
                         fg = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -1223,7 +1223,7 @@ fun UpdateAvailableDialog(
                         )
                         Spacer(Modifier.width(7.dp))
                         Text(
-                            text = "忽略此版本",
+                            text = "Ignore this version",
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -1236,7 +1236,7 @@ fun UpdateAvailableDialog(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "浏览器打开",
+                            text = "Open in browser",
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.Medium
@@ -1244,7 +1244,7 @@ fun UpdateAvailableDialog(
                         Spacer(Modifier.width(3.dp))
                         Icon(
                             Icons.AutoMirrored.Filled.OpenInNew,
-                            contentDescription = "浏览器打开",
+                            contentDescription = "Open in browser",
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(13.dp)
                         )
@@ -1254,7 +1254,7 @@ fun UpdateAvailableDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismissLater) {
-                Text("暂不更新")
+                Text("Not now")
             }
         },
         confirmButton = {
@@ -1269,9 +1269,9 @@ fun UpdateAvailableDialog(
             ) {
                 Text(
                     when {
-                        ignoreChecked -> "确认忽略"
-                        canOfferApk -> "立即更新"
-                        else -> "前往下载"
+                        ignoreChecked -> "Confirm ignore"
+                        canOfferApk -> "Update now"
+                        else -> "Go to download"
                     }
                 )
             }
@@ -1313,18 +1313,18 @@ fun ChangelogSheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("版本更新日志", style = MaterialTheme.typography.titleLarge)
+                    Text("Release notes", style = MaterialTheme.typography.titleLarge)
                     Text(
-                        text = "当前安装：v$currentVersionName (#$currentVersionCode)",
+                        text = "Installed version: v$currentVersionName (#$currentVersionCode)",
                         style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 IconButton(onClick = onRefresh) {
-                    Icon(Icons.Default.Refresh, contentDescription = "刷新更新日志")
+                    Icon(Icons.Default.Refresh, contentDescription = "Refresh release notes")
                 }
                 TextButton(onClick = { onOpenUrl("${BuildConfig.GITHUB_URL}/releases") }) {
-                    Text("全部版本")
+                    Text("All releases")
                 }
             }
 
@@ -1359,19 +1359,19 @@ fun ChangelogSheet(
                                 fontWeight = FontWeight.SemiBold
                             )
                             Text(
-                                text = "构建号 #$currentVersionCode · 日期 $buildDate ($gitHash)",
+                                text = "Build #$currentVersionCode · Date $buildDate ($gitHash)",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Text(
-                                text = "暂时无法从 GitHub 拉取完整历史（${changelogState.message}），可重试或直接打开网页查看。",
+                                text = "Unable to retrieve the full history from GitHub (${changelogState.message}). Retry or open the page in a browser.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedButton(onClick = onRefresh) { Text("重试") }
+                                OutlinedButton(onClick = onRefresh) { Text("Retry") }
                                 Button(onClick = { onOpenUrl("${BuildConfig.GITHUB_URL}/releases") }) {
-                                    Text("浏览器查看")
+                                    Text("View in browser")
                                 }
                             }
                         }
@@ -1386,7 +1386,7 @@ fun ChangelogSheet(
                                 .height(160.dp),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text("暂无已发布版本记录", style = MaterialTheme.typography.bodyMedium)
+                            Text("No release history available", style = MaterialTheme.typography.bodyMedium)
                         }
                     } else {
                         LazyColumn(
@@ -1404,7 +1404,7 @@ fun ChangelogSheet(
                                 val canUpgrade = isNewer && channelAllowed
                                 val notes = remember(rel.releaseNotes, headingColor, codeBg, codeFg) {
                                     FormatUtils.renderMarkdown(
-                                        markdown = rel.releaseNotes.ifBlank { "常规版本更新与问题修复。" },
+                                        markdown = rel.releaseNotes.ifBlank { "General updates and bug fixes." },
                                         headingColor = headingColor,
                                         codeBg = codeBg,
                                         codeFg = codeFg
@@ -1443,11 +1443,11 @@ fun ChangelogSheet(
                                                 )
                                             }
                                             if (rel.isPrerelease) {
-                                                ChangelogBadge("测试版", MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.colorScheme.onSurfaceVariant)
+                                                ChangelogBadge("Beta", MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.colorScheme.onSurfaceVariant)
                                             }
                                             when {
-                                                isCurrent -> ChangelogBadge("当前版本", MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer)
-                                                canUpgrade -> ChangelogBadge("可升级", MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.onSecondaryContainer)
+                                                isCurrent -> ChangelogBadge("Current", MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer)
+                                                canUpgrade -> ChangelogBadge("Update available", MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.onSecondaryContainer)
                                             }
                                         }
                                         Text(
@@ -1462,7 +1462,7 @@ fun ChangelogSheet(
                                                 onClick = { onOpenUrl(rel.releaseUrl.ifBlank { "${BuildConfig.GITHUB_URL}/releases" }) },
                                                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
                                             ) {
-                                                Text("Release 页面", style = MaterialTheme.typography.labelMedium)
+                                                Text("Release page", style = MaterialTheme.typography.labelMedium)
                                             }
                                             if (canUpgrade && rel.apkDownloadUrl != null) {
                                                 Spacer(Modifier.width(6.dp))
@@ -1470,7 +1470,7 @@ fun ChangelogSheet(
                                                     onClick = { onDownloadApk(rel) },
                                                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
                                                 ) {
-                                                    Text("立即更新", style = MaterialTheme.typography.labelMedium)
+                                                    Text("Update now", style = MaterialTheme.typography.labelMedium)
                                                 }
                                             }
                                         }
@@ -1699,7 +1699,7 @@ private fun DocSizeLimitSlider(
             SliderQuickNode(DocSizeSliderScale.mbToFraction(100), "100M"),
             SliderQuickNode(DocSizeSliderScale.mbToFraction(200), "200M"),
             SliderQuickNode(DocSizeSliderScale.mbToFraction(500), "500M"),
-            SliderQuickNode(DocSizeSliderScale.UNLIMITED_FRACTION, "不限")
+            SliderQuickNode(DocSizeSliderScale.UNLIMITED_FRACTION, "Unlimited")
         )
     }
     val fraction = DocSizeSliderScale.mbToFraction(currentMb)
@@ -1787,7 +1787,7 @@ private fun Tier2PriorityList(
                     ) {
                         Icon(
                             Icons.Default.KeyboardArrowUp,
-                            contentDescription = "上移",
+                            contentDescription = "Move up",
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -1798,7 +1798,7 @@ private fun Tier2PriorityList(
                     ) {
                         Icon(
                             Icons.Default.KeyboardArrowDown,
-                            contentDescription = "下移",
+                            contentDescription = "Move down",
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -1865,7 +1865,7 @@ private fun DirectoryPickerDialog(
                                 currentDir = if (!allowRootLevel && parent == "/storage/emulated") "/" else parent
                             },
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
-                        ) { Text("上级", style = MaterialTheme.typography.labelMedium) }
+                        ) { Text("Parent", style = MaterialTheme.typography.labelMedium) }
                     }
                 }
 
@@ -1881,11 +1881,11 @@ private fun DirectoryPickerDialog(
                             CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
                         }
                         children.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Text("无子目录", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("No subdirectories", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         else -> LazyColumn(contentPadding = PaddingValues(vertical = 4.dp)) {
                             items(children, key = { it }) { dirPath ->
-                                val dirName = if (dirPath == "/storage/emulated/0") "内部存储" else dirPath.substringAfterLast('/').ifEmpty { dirPath }
+                                val dirName = if (dirPath == "/storage/emulated/0") "Internal storage" else dirPath.substringAfterLast('/').ifEmpty { dirPath }
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -1911,7 +1911,7 @@ private fun DirectoryPickerDialog(
                                         onClick = { onSelectPath(dirPath) },
                                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                                         modifier = Modifier.height(28.dp)
-                                    ) { Text("选中", style = MaterialTheme.typography.labelSmall) }
+                                    ) { Text("Select", style = MaterialTheme.typography.labelSmall) }
                                 }
                             }
                         }
@@ -1921,14 +1921,14 @@ private fun DirectoryPickerDialog(
                 OutlinedTextField(
                     value = manualPath,
                     onValueChange = { manualPath = it },
-                    placeholder = { Text("或直接输入目录路径") },
+                    placeholder = { Text("Or enter a directory path") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("取消") }
+            TextButton(onClick = onDismiss) { Text("Cancel") }
         },
         confirmButton = {
             Button(
@@ -1937,7 +1937,7 @@ private fun DirectoryPickerDialog(
                     onSelectPath(chosen)
                 }
             ) {
-                Text(if (manualPath.isNotBlank()) "添加输入路径" else "选定当前目录")
+                Text(if (manualPath.isNotBlank()) "Add entered path" else "Select current directory")
             }
         }
     )
@@ -1962,7 +1962,7 @@ private fun ExactSizeInputDialog(
                         text = input
                     }
                 },
-                placeholder = { Text("留空或 0 表示不限 (1–1024)") },
+                placeholder = { Text("Leave blank or enter 0 for unlimited (1–1024)") },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
@@ -1970,7 +1970,7 @@ private fun ExactSizeInputDialog(
         },
         dismissButton = {
             TextButton(onClick = { onConfirmMb(DocSizeSliderScale.UNLIMITED_MB) }) {
-                Text("不限")
+                Text("Unlimited")
             }
         },
         confirmButton = {
@@ -1981,7 +1981,7 @@ private fun ExactSizeInputDialog(
                     val clamped = if (parsed <= 0) 0 else parsed.coerceIn(1, FilterConfig.MAX_FINITE_MB)
                     onConfirmMb(clamped)
                 }
-            ) { Text("确定") }
+            ) { Text("OK") }
         }
     )
 }
@@ -2057,9 +2057,9 @@ private fun ToggleRow(
 }
 
 private fun modeScopeDescription(mode: AccessMode): String = when (mode) {
-    AccessMode.NORMAL -> "共享存储"
-    AccessMode.SHIZUKU -> "含 Android/data · obb"
-    AccessMode.ROOT -> "全机根目录 /"
+    AccessMode.NORMAL -> "Shared storage"
+    AccessMode.SHIZUKU -> "Includes Android/data · obb"
+    AccessMode.ROOT -> "Entire device root /"
 }
 
 @Composable
@@ -2073,27 +2073,27 @@ fun ModeSwitchConfirmDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
-                text = "切换至 ${pending.targetMode.label}",
+                text = "Switch to ${pending.targetMode.label}",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold
             )
         },
         text = {
             Text(
-                text = if (clearIndex) "将同步${modeScopeDescription(pending.targetMode)}，成功后清理本次范围以外的旧记录。仅清理索引，不删除文件。"
-                    else "保留已有记录与正文缓存，并在后台同步${modeScopeDescription(pending.targetMode)}。",
+                text = if (clearIndex) "${modeScopeDescription(pending.targetMode)} will be synchronized. After success, old records outside this scope will be removed. Only index entries are removed; files are not deleted."
+                    else "Keep existing records and extracted text, and synchronize ${modeScopeDescription(pending.targetMode)} in the background.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         },
         confirmButton = {
             Button(onClick = onConfirm) {
-                Text("切换")
+                Text("Switch")
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("取消")
+                Text("Cancel")
             }
         }
     )
@@ -2106,29 +2106,29 @@ private fun ModeStatusChip(status: ModeAvailability?, isActive: Boolean = false)
             Triple(
                 Emerald400.copy(alpha = 0.16f),
                 Emerald400,
-                "使用中"
+                "Active"
             )
         } else {
             Triple(
                 MaterialTheme.colorScheme.surfaceContainerHighest,
                 MaterialTheme.colorScheme.onSurfaceVariant,
-                "已就绪"
+                "Ready"
             )
         }
         is ModeAvailability.NeedsPermission -> Triple(
             Amber400.copy(alpha = 0.14f),
             Amber400,
-            "待授权"
+            "Awaiting authorization"
         )
         is ModeAvailability.Unavailable -> Triple(
             MaterialTheme.colorScheme.surfaceContainerHighest,
             MaterialTheme.colorScheme.onSurfaceVariant,
-            "未就绪"
+            "Not ready"
         )
         null -> Triple(
             MaterialTheme.colorScheme.surfaceContainerHighest,
             MaterialTheme.colorScheme.onSurfaceVariant,
-            "检测中"
+            "Checking…"
         )
     }
     Surface(shape = CircleShape, color = bg) {

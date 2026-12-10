@@ -52,7 +52,7 @@ data class IndexProgressState(
     val tier2PendingCount: Long = 0,
     val lastScanDurationMs: Long = 0L,
     val syncGeneration: Long = 0L,
-    val statusMessage: String = "就绪",
+    val statusMessage: String = "Ready",
     val errorMessage: String? = null,
     val stats: DatabaseStats = DatabaseStats(0, 0, 0, 0, 0, 0, 0)
 )
@@ -83,8 +83,8 @@ class TwoTierIndexManager(
             it.copy(
                 tier1Phase = Tier1Phase.IDLE,
                 tier2Phase = Tier2Phase.IDLE,
-                errorMessage = throwable.message ?: "索引任务异常",
-                statusMessage = "同步中断：${throwable.message ?: "请重试"}"
+                errorMessage = throwable.message ?: "Indexing task error",
+                statusMessage = "Synchronization interrupted: ${throwable.message ?: "Please try again"}"
             )
         }
     }
@@ -284,7 +284,7 @@ class TwoTierIndexManager(
         _progress.update {
             it.copy(
                 tier1Phase = Tier1Phase.IDLE,
-                statusMessage = "已取消扫描",
+                statusMessage = "Scan cancelled",
                 errorMessage = null
             )
         }
@@ -427,7 +427,7 @@ class TwoTierIndexManager(
                 _progress.update { cur ->
                     cur.copy(
                         tier1ScannedCount = changedCount,
-                        statusMessage = "${progressPrefix}已处理 $changedCount 项"
+                        statusMessage = "${progressPrefix}$changedCount items processed"
                     )
                 }
             }
@@ -441,7 +441,7 @@ class TwoTierIndexManager(
                     _progress.update { cur ->
                         cur.copy(
                             tier1ScannedCount = changedCount,
-                            statusMessage = "${progressPrefix}新增目录 $changedCount 项"
+                            statusMessage = "${progressPrefix}$changedCount new directories"
                         )
                     }
                 }
@@ -566,7 +566,7 @@ class TwoTierIndexManager(
                             tier1ScannedCount = 0,
                             stats = currentDbStats,
                             tier2PendingCount = currentDbStats.pendingDocs,
-                            statusMessage = "正在极速校验用户存储目录…",
+                            statusMessage = "Quickly checking user storage directories…",
                             errorMessage = null
                         )
                     }
@@ -605,7 +605,7 @@ class TwoTierIndexManager(
                             includeData = includeData && stage1Mode == AccessMode.ROOT,
                             filter = filter,
                             provider = stage1Provider,
-                            progressPrefix = "用户目录同步中："
+                            progressPrefix = "Synchronizing user directories:"
                         )
                     } catch (t: Throwable) {
                         if (t is CancellationException) throw t
@@ -625,7 +625,7 @@ class TwoTierIndexManager(
                             includeData = false,
                             filter = filter,
                             provider = normalFallback,
-                            progressPrefix = "用户目录同步中："
+                            progressPrefix = "Synchronizing user directories:"
                         )
                     }
                     changedCount += stage1Res.changedCount
@@ -699,9 +699,9 @@ class TwoTierIndexManager(
                         val elapsed = (System.currentTimeMillis() - startMs).coerceAtLeast(1L)
                         val updatedStats = db.getStats()
                         val msg = if (changedCount == 0 && removedCount == 0) {
-                            "增量校验完成：检查 ${stage1Res.checkedDirs} 个目录，均无变动 (${formatDuration(elapsed)})"
+                            "Incremental check complete: ${stage1Res.checkedDirs} directories checked, no changes found (${formatDuration(elapsed)})"
                         } else {
-                            "增量同步完成：更新 $changedCount / 清理 $removedCount 项 (${formatDuration(elapsed)})"
+                            "Incremental sync complete: $changedCount updated / $removedCount removed (${formatDuration(elapsed)})"
                         }
                         _progress.update { cur ->
                             cur.copy(
@@ -724,14 +724,14 @@ class TwoTierIndexManager(
                         recordHotSyncCompleted()
                         val s1Stats = db.getStats()
                         val nextStageHint = when {
-                            includeData -> "后台继续校验 /data…"
-                            rebootDetected -> "检测到设备刚重启，后台校验 / 其余分区…"
-                            else -> "后台继续校验 / 其余分区…"
+                            includeData -> "Continuing /data checks in the background…"
+                            rebootDetected -> "Device reboot detected. Checking / and remaining partitions in the background…"
+                            else -> "Continuing checks on remaining partitions in the background…"
                         }
                         val s1Note = if (stage1Mutated) {
-                            "用户区已同步（+${changedCount}/-${removedCount}，${formatDuration(stage1Elapsed)}），$nextStageHint"
+                            "User storage synchronized (+${changedCount}/-${removedCount}, ${formatDuration(stage1Elapsed)}). $nextStageHint"
                         } else {
-                            "用户区已同步（${formatDuration(stage1Elapsed)}），$nextStageHint"
+                            "User storage synchronized (${formatDuration(stage1Elapsed)}). $nextStageHint"
                         }
                         _progress.update { cur ->
                             cur.copy(
@@ -752,7 +752,7 @@ class TwoTierIndexManager(
                         var totalChecked = stage1Res.checkedDirs
                         var tailMutated = false
                         val timingParts = ArrayList<String>(3)
-                        timingParts.add("用户区 ${formatDuration(stage1Elapsed)}")
+                        timingParts.add("User storage ${formatDuration(stage1Elapsed)}")
 
                         // ================= STAGE 2: Seamless Background /data Incremental Verification =================
                         if (includeData) {
@@ -778,7 +778,7 @@ class TwoTierIndexManager(
                                 includeData = true,
                                 filter = filter,
                                 provider = primaryProvider,
-                                progressPrefix = "后台校验 /data："
+                                progressPrefix = "Background check of /data:"
                             )
                             val stage2Mutated = stage2Res.changedCount > 0 || stage2Res.removedCount > 0
                             changedCount += stage2Res.changedCount
@@ -793,7 +793,7 @@ class TwoTierIndexManager(
 
                             if (runStage3) {
                                 val s2Stats = db.getStats()
-                                val s3TriggerNote = if (rebootDetected) "检测到设备重启，继续校验 / 其余分区…" else "继续校验 / 其余分区…"
+                                val s3TriggerNote = if (rebootDetected) "Device reboot detected. Continuing checks on / and the remaining partitions…" else "Continuing checks on the remaining partitions…"
                                 _progress.update { cur ->
                                     cur.copy(
                                         tier1Phase = Tier1Phase.QUICK_SYNC,
@@ -801,7 +801,7 @@ class TwoTierIndexManager(
                                         stats = s2Stats,
                                         tier2PendingCount = s2Stats.pendingDocs,
                                         syncGeneration = if (stage2Mutated) cur.syncGeneration + 1L else cur.syncGeneration,
-                                        statusMessage = "用户区与 /data 已同步，$s3TriggerNote"
+                                        statusMessage = "User storage and /data synchronized. $s3TriggerNote"
                                     )
                                 }
                             }
@@ -829,7 +829,7 @@ class TwoTierIndexManager(
                                 includeData = includeData,
                                 filter = filter,
                                 provider = primaryProvider,
-                                progressPrefix = "校验 / 其余分区："
+                                progressPrefix = "Checking remaining partitions:"
                             )
                             val stage3Mutated = stage3Res.changedCount > 0 || stage3Res.removedCount > 0
                             changedCount += stage3Res.changedCount
@@ -843,16 +843,16 @@ class TwoTierIndexManager(
                                 settingsRepo.setLastRootOtherSyncBootCount(currentBootCount)
                             }
                             val stage3Elapsed = (System.currentTimeMillis() - stage3StartMs).coerceAtLeast(1L)
-                            timingParts.add("/ 其余 ${formatDuration(stage3Elapsed)}")
+                            timingParts.add("Remaining / partitions ${formatDuration(stage3Elapsed)}")
                         }
 
                         val totalElapsed = (System.currentTimeMillis() - startMs).coerceAtLeast(1L)
                         val updatedStats = db.getStats()
                         val timingSummary = timingParts.joinToString(" · ")
                         val msg = if (changedCount == 0 && removedCount == 0) {
-                            "增量校验完成：${totalChecked} 目录均无变动（$timingSummary）"
+                            "Incremental check complete: no changes in ${totalChecked} directories ($timingSummary)"
                         } else {
-                            "增量同步完成：更新 $changedCount / 清理 $removedCount 项（$timingSummary）"
+                            "Incremental sync complete: $changedCount updated / $removedCount removed ($timingSummary)"
                         }
                         finishTier1JobIfMatching(currentCoroutineContext()[Job], recordCooldown = false)
                         _progress.update { cur ->
@@ -880,7 +880,7 @@ class TwoTierIndexManager(
                         cur.copy(
                             tier1Phase = Tier1Phase.IDLE,
                             syncGeneration = if (mutated) cur.syncGeneration + 1L else cur.syncGeneration,
-                            statusMessage = "已取消增量同步"
+                            statusMessage = "Incremental sync cancelled"
                         )
                     }
                     if (mutated) emitIndexMutated(alsoNotifyRoots = false)
@@ -888,7 +888,7 @@ class TwoTierIndexManager(
                 } catch (t: Throwable) {
                     hotStageDone?.complete(Unit)
                     val elapsed = (System.currentTimeMillis() - startMs).coerceAtLeast(1L)
-                    val reason = formatEngineeringError(t, "增量同步")
+                    val reason = formatEngineeringError(t, "Incremental sync")
                     val mutated = changedCount > 0 || removedCount > 0
                     val stats = runCatching { db.getStats() }.getOrNull()
                     finishTier1JobIfMatching(currentCoroutineContext()[Job], recordCooldown = true)
@@ -955,7 +955,7 @@ class TwoTierIndexManager(
                 tier1Phase = Tier1Phase.FULL_SCAN,
                 tier1ScannedCount = 0,
                 errorMessage = null,
-                statusMessage = "正在检测 ${mode.label} 权限与服务连接…"
+                statusMessage = "Checking ${mode.label} permissions and service connection…"
             )
         }
 
@@ -980,9 +980,9 @@ class TwoTierIndexManager(
                 tier1ScannedCount = 0,
                 errorMessage = null,
                 statusMessage = when (mode) {
-                    AccessMode.ROOT -> "正在连接 Root 后台服务并扫描（可能需要数秒响应）…"
-                    AccessMode.SHIZUKU -> "正在连接 Shizuku 服务并扫描存储…"
-                    AccessMode.NORMAL -> "正在扫描公开存储目录…"
+                    AccessMode.ROOT -> "Connecting to the Root background service and scanning (this may take several seconds)…"
+                    AccessMode.SHIZUKU -> "Connecting to Shizuku and scanning storage…"
+                    AccessMode.NORMAL -> "Scanning shared storage directories…"
                 }
             )
         }
@@ -1008,13 +1008,13 @@ class TwoTierIndexManager(
                 _progress.update { cur ->
                     cur.copy(
                         tier1ScannedCount = scannedCount,
-                        statusMessage = "一级建库中：已扫描 $scannedCount 项 (${sec}s)"
+                        statusMessage = "Building primary index: $scannedCount items scanned (${sec}s)"
                     )
                 }
             }
 
             if (currentCoroutineContext().isActive && listedDirectories.isNotEmpty()) {
-                _progress.update { cur -> cur.copy(statusMessage = "正在比对并清理失效旧条目…") }
+                _progress.update { cur -> cur.copy(statusMessage = "Comparing entries and removing stale records…") }
                 val missingTrees = ArrayList<String>()
                 prunedCount = db.pruneMissingEntries(seenPaths) { path, sourceMode ->
                     val parent = path.substringBeforeLast('/').ifEmpty { "/" }
@@ -1059,7 +1059,7 @@ class TwoTierIndexManager(
                     stats = stats,
                     tier2PendingCount = stats.pendingDocs,
                     syncGeneration = if (mutated) cur.syncGeneration + 1L else cur.syncGeneration,
-                    statusMessage = "全盘建库完成：共 ${stats.totalEntries} 项 · ${formatDuration(elapsed)}"
+                    statusMessage = "Full-device index complete: ${stats.totalEntries} items · ${formatDuration(elapsed)}"
                 )
             }
             if (mutated) {
@@ -1076,14 +1076,14 @@ class TwoTierIndexManager(
                     stats = stats,
                     tier2PendingCount = stats.pendingDocs,
                     syncGeneration = if (mutated) cur.syncGeneration + 1L else cur.syncGeneration,
-                    statusMessage = "全盘扫描已取消（已保留当前 ${stats.totalEntries} 项）"
+                    statusMessage = "Full-device scan cancelled (${stats.totalEntries} existing items retained)"
                 )
             }
             throw ce
         } catch (t: Throwable) {
             val elapsed = (System.currentTimeMillis() - startMs).coerceAtLeast(1L)
             val stats = runCatching { db.getStats() }.getOrElse { _progress.value.stats }
-            val reason = formatEngineeringError(t, "全盘扫描")
+            val reason = formatEngineeringError(t, "Full-device scan")
             val mutated = upsertedCount > 0 || prunedCount > 0
             finishTier1JobIfMatching(currentCoroutineContext()[Job], recordCooldown = true)
             _progress.update { cur ->
@@ -1103,16 +1103,16 @@ class TwoTierIndexManager(
     private fun availabilityReason(availability: ModeAvailability): String = when (availability) {
         is ModeAvailability.NeedsPermission -> availability.reason
         is ModeAvailability.Unavailable -> availability.reason
-        else -> "当前访问模式不可用"
+        else -> "Current access mode is unavailable"
     }
 
     private fun formatEngineeringError(t: Throwable, opName: String): String {
         val raw = t.message?.takeIf { it.isNotBlank() } ?: t::class.java.simpleName
         return when {
-            raw.contains("超时") -> "$opName 中断：$raw（可能后台服务冷启动较慢或系统限制了 Root/Shizuku 拉起）"
+            raw.contains("Timed out") -> "$opName interrupted: $raw (the background service may be slow to start, or the system may be restricting Root/Shizuku startup)"
             raw.contains("DeadObject", ignoreCase = true) || raw.contains("Broken pipe", ignoreCase = true) ->
-                "$opName 中断：跨进程服务连接意外断开（$raw），可能被系统省电策略回收，建议重试或关闭部分大型目录后重建"
-            else -> "$opName 中断：$raw"
+                "$opName interrupted: the cross-process service connection was unexpectedly closed ($raw). The system may have reclaimed it to save power. Retry, or exclude some large directories before rebuilding."
+            else -> "$opName interrupted: $raw"
         }
     }
 
@@ -1149,7 +1149,7 @@ class TwoTierIndexManager(
                             tier1Phase = Tier1Phase.QUICK_SYNC,
                             tier1ScannedCount = 0,
                             errorMessage = null,
-                            statusMessage = "正在扫描新增或变更目录…"
+                            statusMessage = "Scanning new or changed directories…"
                         )
                     }
                     val seen = HashSet<String>(512)
@@ -1166,7 +1166,7 @@ class TwoTierIndexManager(
                         _progress.update { cur ->
                             cur.copy(
                                 tier1ScannedCount = scanned,
-                                statusMessage = "正在索引目录：已处理 $scanned 项"
+                                statusMessage = "Indexing directories: $scanned items processed"
                             )
                         }
                     }
@@ -1185,7 +1185,7 @@ class TwoTierIndexManager(
                             stats = stats,
                             tier2PendingCount = stats.pendingDocs,
                             syncGeneration = if (mutated) cur.syncGeneration + 1L else cur.syncGeneration,
-                            statusMessage = "就绪 · ${stats.totalEntries} 项 / ${stats.indexedDocs} 正文"
+                            statusMessage = "Ready · ${stats.totalEntries} items / ${stats.indexedDocs} documents"
                         )
                     }
                     if (mutated) {
@@ -1199,8 +1199,8 @@ class TwoTierIndexManager(
                     _progress.update { cur ->
                         cur.copy(
                             tier1Phase = Tier1Phase.IDLE,
-                            errorMessage = t.message ?: "目录刷新失败",
-                            statusMessage = "目录刷新中断：${t.message ?: "请重试"}"
+                            errorMessage = t.message ?: "Directory refresh failed",
+                            statusMessage = "Directory refresh interrupted: ${t.message ?: "Please try again"}"
                         )
                     }
                 }
@@ -1245,7 +1245,7 @@ class TwoTierIndexManager(
                                     }
                                 }.getOrElse { err ->
                                     if (err is CancellationException) throw err
-                                    ExtractionResult.Failed(Tier2Status.ERROR, err.message ?: "无法读取文件")
+                                    ExtractionResult.Failed(Tier2Status.ERROR, err.message ?: "Unable to read file")
                                 }
 
                                 when (outcome) {
@@ -1295,7 +1295,7 @@ class TwoTierIndexManager(
                         tier2PendingCount = finalStats.pendingDocs,
                         stats = finalStats,
                         statusMessage = if (processed > 0 && cur.tier1Phase == Tier1Phase.IDLE) {
-                            "就绪 · ${finalStats.totalEntries} 项 / ${finalStats.indexedDocs} 正文"
+                            "Ready · ${finalStats.totalEntries} items / ${finalStats.indexedDocs} documents"
                         } else {
                             cur.statusMessage
                         }
@@ -1307,7 +1307,7 @@ class TwoTierIndexManager(
                 _progress.update { cur ->
                     cur.copy(
                         tier2Phase = Tier2Phase.IDLE,
-                        errorMessage = t.message ?: "正文解析中断"
+                        errorMessage = t.message ?: "Document content extraction interrupted"
                     )
                 }
             }

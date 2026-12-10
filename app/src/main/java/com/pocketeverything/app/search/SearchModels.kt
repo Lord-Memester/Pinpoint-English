@@ -1,9 +1,9 @@
 package com.pocketeverything.app.search
 
 enum class AccessMode(val code: Int, val label: String) {
-    NORMAL(0, "普通模式"),
-    SHIZUKU(1, "Shizuku 模式"),
-    ROOT(2, "Root 全盘模式");
+    NORMAL(0, "Normal mode"),
+    SHIZUKU(1, "Shizuku mode"),
+    ROOT(2, "Root full-device mode");
 
     companion object {
         fun fromCode(code: Int): AccessMode = entries.firstOrNull { it.code == code } ?: NORMAL
@@ -11,15 +11,15 @@ enum class AccessMode(val code: Int, val label: String) {
 }
 
 enum class Tier2Status(val code: Int, val label: String) {
-    NOT_APPLICABLE(0, "非正文文件"),
-    PENDING(1, "等待抽取"),
-    INDEXED(2, "已索引正文"),
-    SKIPPED_SIZE(3, "超出大小上限"),
-    SKIPPED_FILTER(4, "路径已过滤"),
-    SCANNED_OR_EMPTY(5, "扫描件或无文字层"),
-    ENCRYPTED(6, "已加密受保护"),
-    UNSUPPORTED_LEGACY_DOC(7, "旧版 .doc 暂不支持正文，建议转为 .docx 或 PDF"),
-    ERROR(8, "解析失败");
+    NOT_APPLICABLE(0, "No document content"),
+    PENDING(1, "Waiting for extraction"),
+    INDEXED(2, "Content indexed"),
+    SKIPPED_SIZE(3, "Exceeds size limit"),
+    SKIPPED_FILTER(4, "Path filtered"),
+    SCANNED_OR_EMPTY(5, "Scanned document or no text layer"),
+    ENCRYPTED(6, "Encrypted or protected"),
+    UNSUPPORTED_LEGACY_DOC(7, "Full-text extraction of legacy .doc files is not supported. Convert to .docx or PDF."),
+    ERROR(8, "Parsing failed");
 
     companion object {
         fun fromCode(code: Int): Tier2Status = entries.firstOrNull { it.code == code } ?: NOT_APPLICABLE
@@ -27,19 +27,19 @@ enum class Tier2Status(val code: Int, val label: String) {
 }
 
 enum class SortOrder(val label: String) {
-    RELEVANCE("相关度优先"),
-    MODIFIED_DESC("最近修改"),
-    SIZE_DESC("体积从大到小"),
-    NAME_ASC("文件名 A-Z")
+    RELEVANCE("Relevance"),
+    MODIFIED_DESC("Recently modified"),
+    SIZE_DESC("Size: largest first"),
+    NAME_ASC("File name A–Z")
 }
 
 enum class QuickScope(val label: String) {
-    ALL("全部"),
-    FOLDERS("文件夹"),
-    FILES("文件"),
-    DOCS("文档正文"),
-    NAME_ONLY("仅文件名"),
-    CONTENT_ONLY("仅正文"),
+    ALL("All"),
+    FOLDERS("Folders"),
+    FILES("Files"),
+    DOCS("Document content"),
+    NAME_ONLY("File names only"),
+    CONTENT_ONLY("Content only"),
     PDF("PDF"),
     DOCX("Word"),
     TEXT("TXT/MD")

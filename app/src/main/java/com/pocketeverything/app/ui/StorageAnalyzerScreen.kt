@@ -134,9 +134,9 @@ import com.pocketeverything.app.ui.theme.rememberAppHaptics
 import java.util.Locale
 
 enum class AnalyzerTab(val label: String) {
-    TREE("目录树"),
-    APPS("应用归属"),
-    FILES("大文件")
+    TREE("Directory tree"),
+    APPS("App attribution"),
+    FILES("Large files")
 }
 
 data class StorageAnalyzerUiState(
@@ -251,7 +251,7 @@ fun StorageAnalyzerScreen(
                 snapshot = snapshot,
                 showTreemap = state.showTreemap,
                 isLoading = state.isLoading || state.isRefreshingInBackground,
-                loadingMessage = if (state.isRefreshingInBackground) state.loadingMessage ?: "后台增量更新缓存中…" else null,
+                loadingMessage = if (state.isRefreshingInBackground) state.loadingMessage ?: "Updating cache incrementally in the background…" else null,
                 onExit = {
                     haptics.tick()
                     actions.onExit()
@@ -293,7 +293,7 @@ fun StorageAnalyzerScreen(
                     ) {
                         CircularProgressIndicator(modifier = Modifier.size(30.dp), strokeWidth = 2.6.dp)
                         Text(
-                            text = state.loadingMessage ?: "正在构建空间缓存（首次稍慢，后续秒开）…",
+                            text = state.loadingMessage ?: "Building the storage cache (the first run may take longer)…",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -551,13 +551,13 @@ private fun AnalyzerTopBar(
         IconButton(onClick = onExit, modifier = Modifier.size(44.dp)) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = "退出空间透视",
+                contentDescription = "Exit Storage Analyzer",
                 tint = MaterialTheme.colorScheme.onSurface
             )
         }
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = "空间透视",
+                text = "Storage Analyzer",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface,
@@ -572,9 +572,9 @@ private fun AnalyzerTopBar(
                     overflow = TextOverflow.Ellipsis
                 )
             } else if (snapshot != null && (snapshot.totalFiles > 0L || snapshot.totalDirs > 0L)) {
-                val cacheTag = if (snapshot.isFromCache) "缓存" else "${snapshot.buildDurationMs}ms"
+                val cacheTag = if (snapshot.isFromCache) "Cached" else "${snapshot.buildDurationMs}ms"
                 Text(
-                    text = "${FormatUtils.formatBytes(snapshot.totalBytes)} · ${formatCompactCount(snapshot.totalFiles)} 文件 · $cacheTag",
+                    text = "${FormatUtils.formatBytes(snapshot.totalBytes)} · ${formatCompactCount(snapshot.totalFiles)} files · $cacheTag",
                     style = MaterialTheme.typography.labelSmall,
                     fontFamily = FontFamily.Monospace,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -586,7 +586,7 @@ private fun AnalyzerTopBar(
         IconButton(onClick = onToggleTreemap, modifier = Modifier.size(40.dp)) {
             Icon(
                 imageVector = if (showTreemap) Icons.Filled.GridView else Icons.Outlined.GridView,
-                contentDescription = if (showTreemap) "收起矩形树图" else "展开矩形树图",
+                contentDescription = if (showTreemap) "Collapse treemap" else "Expand treemap",
                 tint = if (showTreemap) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(20.dp)
             )
@@ -594,7 +594,7 @@ private fun AnalyzerTopBar(
         IconButton(onClick = onRefresh, enabled = !isLoading, modifier = Modifier.size(40.dp)) {
             Icon(
                 imageVector = Icons.Default.Refresh,
-                contentDescription = "刷新分析",
+                contentDescription = "Refresh analysis",
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(20.dp)
             )
@@ -864,7 +864,7 @@ private fun TreeTabBody(
         crumbScroll.animateScrollTo(crumbScroll.maxValue)
     }
 
-    // Mode-aware quick-jump shortcut pills (Root: "/" leftmost -> /data -> 模块目录 -> 内部存储; Shizuku / Normal curated)
+    // Mode-aware quick-jump shortcut pills (Root: "/" leftmost -> /data -> module directory -> internal storage; Shizuku / Normal curated)
     if (snapshot.shortcuts.size > 1) {
         val activeShortcutPath = remember(activeDir.path, snapshot.shortcuts) {
             snapshot.shortcuts
@@ -929,13 +929,13 @@ private fun TreeTabBody(
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.Reply,
-                        contentDescription = "返回上一级",
+                        contentDescription = "Go up one level",
                         modifier = Modifier.size(14.dp),
                         tint = MaterialTheme.colorScheme.primary
                     )
                     Spacer(Modifier.width(3.dp))
                     Text(
-                        text = "上级",
+                        text = "Parent",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Medium,
                         color = MaterialTheme.colorScheme.onSurface
@@ -1013,7 +1013,7 @@ private fun TreeTabBody(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Text(
-                                    text = "按${field.label}",
+                                    text = "Sort by ${field.label}",
                                     style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
                                     color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
@@ -1022,7 +1022,7 @@ private fun TreeTabBody(
                                 if (isSelected) {
                                     Icon(
                                         imageVector = if (sort.descending) Icons.Default.ArrowDownward else Icons.Default.ArrowUpward,
-                                        contentDescription = if (sort.descending) "降序" else "升序",
+                                        contentDescription = if (sort.descending) "Descending" else "Ascending",
                                         tint = MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.size(16.dp)
                                     )
@@ -1046,7 +1046,7 @@ private fun TreeTabBody(
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Text(
-                                text = "文件夹置顶",
+                                text = "Folders first",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.weight(1f)
@@ -1054,7 +1054,7 @@ private fun TreeTabBody(
                             if (foldersFirst) {
                                 Icon(
                                     imageVector = Icons.Default.Check,
-                                    contentDescription = "已开启",
+                                    contentDescription = "Enabled",
                                     tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(16.dp)
                                 )
@@ -1079,7 +1079,7 @@ private fun TreeTabBody(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = "${formatCompactCount(activeDir.dirCount)} 文件夹 · ${formatCompactCount(activeDir.fileCount)} 文件",
+            text = "${formatCompactCount(activeDir.dirCount)} folders · ${formatCompactCount(activeDir.fileCount)} files",
             style = MaterialTheme.typography.labelSmall,
             fontFamily = if (useMonospaceFont) FontFamily.Monospace else FontFamily.Default,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1100,7 +1100,7 @@ private fun TreeTabBody(
 
     if (children.isEmpty() && !canNavigateUp) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text("空目录", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Empty directory", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         return
     }
@@ -1139,7 +1139,7 @@ private fun TreeTabBody(
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.Reply,
-                            contentDescription = "返回上一级",
+                            contentDescription = "Go up one level",
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(18.dp)
                         )
@@ -1154,7 +1154,7 @@ private fun TreeTabBody(
                             maxLines = 1
                         )
                         Text(
-                            text = if (parentLabel.isNotEmpty()) "返回上一级 · $parentLabel" else "返回上一级目录",
+                            text = if (parentLabel.isNotEmpty()) "Up one level · $parentLabel" else "Go to parent directory",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
@@ -1178,7 +1178,7 @@ private fun TreeTabBody(
                         .padding(vertical = 48.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("空目录", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Empty directory", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -1248,7 +1248,7 @@ private fun TreeTabBody(
                                 append(dateText)
                                 append(" · ")
                             }
-                            append("${formatCompactCount(item.fileCount)} 项 · $pctText")
+                            append("${formatCompactCount(item.fileCount)} items · $pctText")
                         }
                     } else {
                         buildString {
@@ -1282,7 +1282,7 @@ private fun TreeTabBody(
                 ) {
                     Icon(
                         imageVector = Icons.Default.MoreVert,
-                        contentDescription = "更多操作",
+                        contentDescription = "More actions",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(17.dp)
                     )
@@ -1321,13 +1321,13 @@ private fun AppsTabBody(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             FilterPill(
-                label = "全部 (${snapshot.appRankings.size})",
+                label = "All (${snapshot.appRankings.size})",
                 selected = !onlyUninstalled,
                 isAlert = false,
                 onClick = { onToggleUninstalled(false) }
             )
             FilterPill(
-                label = "已卸载残留 (${snapshot.uninstalledAppCount} · ${FormatUtils.formatBytes(snapshot.uninstalledResidueBytes)})",
+                label = "Uninstalled app residue (${snapshot.uninstalledAppCount} · ${FormatUtils.formatBytes(snapshot.uninstalledResidueBytes)})",
                 selected = onlyUninstalled,
                 isAlert = true,
                 onClick = { onToggleUninstalled(true) }
@@ -1338,7 +1338,7 @@ private fun AppsTabBody(
     if (displayed.isEmpty()) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text(
-                text = if (onlyUninstalled) "未发现已卸载应用残留" else "未识别到应用数据目录",
+                text = if (onlyUninstalled) "No residue from uninstalled apps found" else "No app data directories identified",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -1426,7 +1426,7 @@ private fun AppsTabBody(
                                     color = MaterialTheme.colorScheme.error.copy(alpha = 0.14f)
                                 ) {
                                     Text(
-                                        text = "已卸载残留",
+                                        text = "Uninstalled residue",
                                         style = MaterialTheme.typography.labelSmall,
                                         fontSize = 10.sp,
                                         fontWeight = FontWeight.SemiBold,
@@ -1438,7 +1438,7 @@ private fun AppsTabBody(
                         }
                         Spacer(Modifier.height(2.dp))
                         Text(
-                            text = "${app.packageName} · ${formatCompactCount(app.fileCount)} 文件 · ${app.locations.size} 处目录",
+                            text = "${app.packageName} · ${formatCompactCount(app.fileCount)} files · ${app.locations.size} directories",
                             style = MaterialTheme.typography.labelSmall,
                             fontFamily = if (useMonospaceFont) FontFamily.Monospace else FontFamily.Default,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1510,7 +1510,7 @@ private fun AppsTabBody(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.MoreVert,
-                                        contentDescription = "目录操作",
+                                        contentDescription = "Directory actions",
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.size(17.dp)
                                     )
@@ -1554,7 +1554,7 @@ private fun FilesTabBody(
     ) {
         item(key = "__all__", contentType = "ext_chip") {
             FilterPill(
-                label = "全部 · ${FormatUtils.formatBytes(snapshot.totalBytes)}",
+                label = "All · ${FormatUtils.formatBytes(snapshot.totalBytes)}",
                 selected = selectedExt == null,
                 isAlert = false,
                 onClick = { onSelectExt(null) }
@@ -1604,7 +1604,7 @@ private fun FilesTabBody(
 
     if (files.isEmpty()) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text("暂无大文件", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("No large files", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         return
     }
@@ -1683,7 +1683,7 @@ private fun FilesTabBody(
                 ) {
                     Icon(
                         imageVector = Icons.Default.MoreVert,
-                        contentDescription = "文件操作",
+                        contentDescription = "File actions",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(18.dp)
                     )
@@ -1723,7 +1723,7 @@ private fun TreeItemLeadingIcon(
         ) {
             Icon(
                 imageVector = Icons.Default.DeleteOutline,
-                contentDescription = "已卸载残留",
+                contentDescription = "Uninstalled residue",
                 tint = MaterialTheme.colorScheme.error,
                 modifier = Modifier.size(18.dp)
             )
@@ -1742,7 +1742,7 @@ private fun AppBadgePill(badge: AppAttributionBadge) {
         else MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.85f)
     ) {
         Text(
-            text = if (isResidue) "已卸载残留" else badge.displayLabel,
+            text = if (isResidue) "Uninstalled residue" else badge.displayLabel,
             style = MaterialTheme.typography.labelSmall,
             fontSize = 10.sp,
             fontWeight = FontWeight.Medium,
@@ -1833,31 +1833,31 @@ private fun AnalyzerActionSheetContent(
 
         SheetActionRow(
             icon = Icons.Default.FolderOpen,
-            label = if (target.isDir) "进入目录" else "打开 / 预览",
+            label = if (target.isDir) "Open directory" else "Open / preview",
             onClick = onOpenOrEnter
         )
         if (target.showLocateInTree) {
             SheetActionRow(
                 icon = Icons.Default.AccountTree,
-                label = "在目录树中定位",
+                label = "Locate in directory tree",
                 onClick = onLocateInTree
             )
         }
         SheetActionRow(
             icon = Icons.Default.VisibilityOff,
-            label = if (target.isDir) "仅排除出搜索库（保留磁盘文件）" else "将所在目录排除出搜索库",
+            label = if (target.isDir) "Exclude from search index only (keep files on disk)" else "Exclude containing directory from search index",
             onClick = onExcludeDir
         )
         SheetActionRow(
             icon = Icons.Default.ContentCopy,
-            label = "复制完整路径",
+            label = "Copy full path",
             onClick = onCopyPath
         )
 
         val blocked = safety.risk == DeletionRisk.BLOCKED
         SheetActionRow(
             icon = if (blocked) Icons.Default.Block else Icons.Default.DeleteForever,
-            label = if (blocked) "受保护目录（禁止物理删除）" else "从磁盘永久删除",
+            label = if (blocked) "Protected directory (physical deletion blocked)" else "Permanently delete from disk",
             subtitle = if (blocked) safety.reason else null,
             tint = if (blocked) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
             enabled = !blocked,
@@ -1927,7 +1927,7 @@ private fun DeleteConfirmDialog(
                 tint = MaterialTheme.colorScheme.error
             )
         },
-        title = { Text("确认永久删除？") },
+        title = { Text("Confirm permanent deletion?") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
@@ -1938,9 +1938,9 @@ private fun DeleteConfirmDialog(
                 )
                 Text(
                     text = if (target.isDir) {
-                        "体积 ${FormatUtils.formatBytes(target.totalBytes)} · ${formatCompactCount(target.fileCount)} 个文件"
+                        "Size: ${FormatUtils.formatBytes(target.totalBytes)} · ${formatCompactCount(target.fileCount)} files"
                     } else {
-                        "体积 ${FormatUtils.formatBytes(target.totalBytes)}"
+                        "Size: ${FormatUtils.formatBytes(target.totalBytes)}"
                     },
                     style = MaterialTheme.typography.labelLarge,
                     fontFamily = FontFamily.Monospace,
@@ -1970,12 +1970,12 @@ private fun DeleteConfirmDialog(
                     contentColor = MaterialTheme.colorScheme.onError
                 )
             ) {
-                Text(if (isDeleting) "删除中…" else "永久删除")
+                Text(if (isDeleting) "Deleting…" else "Delete permanently")
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss, enabled = !isDeleting) {
-                Text("取消")
+                Text("Cancel")
             }
         }
     )
@@ -2000,12 +2000,12 @@ private fun AnalyzerEmptyState(
                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
             )
             Text(
-                text = errorMessage ?: "暂无已索引文件",
+                text = errorMessage ?: "No indexed files",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             OutlinedButton(onClick = onRefresh) {
-                Text("刷新")
+                Text("Refresh")
             }
         }
     }
@@ -2025,7 +2025,7 @@ private fun buildTreemapInputs(
                 .map { child ->
                     TreemapInput(
                         id = child.path,
-                        label = child.appBadge?.let { if (!it.isInstalled) "${child.name} (残留)" else it.displayLabel } ?: child.name,
+                        label = child.appBadge?.let { if (!it.isInstalled) "${child.name} (residue)" else it.displayLabel } ?: child.name,
                         weight = child.totalBytes,
                         ext = child.ext,
                         isDir = child.isDir,
@@ -2067,7 +2067,7 @@ private fun buildBreadcrumbs(path: String, rootPaths: List<String>): List<Pair<S
         ?: "/"
 
     val rootLabel = when (matchedRoot) {
-        "/storage/emulated/0", "/sdcard" -> "内部存储"
+        "/storage/emulated/0", "/sdcard" -> "Internal storage"
         else -> matchedRoot
     }
     val list = ArrayList<Pair<String, String>>()
@@ -2084,7 +2084,7 @@ private fun buildBreadcrumbs(path: String, rootPaths: List<String>): List<Pair<S
 }
 
 private fun formatCompactCount(count: Long): String = when {
-    count >= 100_000L -> String.format(Locale.US, "%.1f万", count / 10_000.0)
+    count >= 100_000L -> String.format(Locale.US, "%.1fK", count / 1_000.0)
     else -> String.format(Locale.US, "%,d", count)
 }
 
@@ -2106,9 +2106,9 @@ private val NoOpAnalyzerActions = object : StorageAnalyzerActions {
 }
 
 private fun previewWizTreeSnapshot(): WizTreeSnapshot {
-    val wechatBadge = AppAttributionBadge("com.tencent.mm", "微信", true, AppPathCategory.APP_DATA)
-    val deadGameBadge = AppAttributionBadge("com.legacy.rpg", "旧手游", false, AppPathCategory.APP_OBB)
-    val quarkBadge = AppAttributionBadge("com.quark.browser", "夸克", true, AppPathCategory.SHARED_STORAGE)
+    val wechatBadge = AppAttributionBadge("com.tencent.mm", "WeChat", true, AppPathCategory.APP_DATA)
+    val deadGameBadge = AppAttributionBadge("com.legacy.rpg", "Legacy game", false, AppPathCategory.APP_OBB)
+    val quarkBadge = AppAttributionBadge("com.quark.browser", "Quark", true, AppPathCategory.SHARED_STORAGE)
 
     val rootChildren = listOf(
         TreeChildEntry("/storage/emulated/0/Android", "Android", "", true, 18_400_000_000L, 42_180, 910, 1794980000000L, AccessMode.SHIZUKU, 0.43f, null),
@@ -2139,13 +2139,13 @@ private fun previewWizTreeSnapshot(): WizTreeSnapshot {
         shortcuts = listOf(
             com.pocketeverything.app.analyzer.AnalyzerShortcut("/", "/", 47_000_000_000L),
             com.pocketeverything.app.analyzer.AnalyzerShortcut("/data", "/data", 4_200_000_000L),
-            com.pocketeverything.app.analyzer.AnalyzerShortcut("/storage/emulated/0", "内部存储", 42_800_000_000L)
+            com.pocketeverything.app.analyzer.AnalyzerShortcut("/storage/emulated/0", "Internal storage", 42_800_000_000L)
         ),
         dirNodes = mapOf("/storage/emulated/0" to rootDir, "/data" to rootDir.copy(path = "/data", name = "data", totalBytes = 4_200_000_000L)),
         appRankings = listOf(
             AppStorageSummary(
                 packageName = "com.tencent.mm",
-                displayLabel = "微信",
+                displayLabel = "WeChat",
                 isInstalled = true,
                 totalBytes = 14_280_000_000L,
                 fileCount = 38_412,
@@ -2172,7 +2172,7 @@ private fun previewWizTreeSnapshot(): WizTreeSnapshot {
             ExtensionStat("obb", ".obb", 4_120_000_000L, 4, 0.10f),
             ExtensionStat("jpg", ".jpg", 5_600_000_000L, 6_410, 0.13f),
             ExtensionStat("apk", ".apk", 3_100_000_000L, 42, 0.07f),
-            ExtensionStat("", "无后缀", 2_800_000_000L, 18_920, 0.06f)
+            ExtensionStat("", "No extension", 2_800_000_000L, 18_920, 0.06f)
         ),
         topLargeFiles = listOf(
             LargeFileEntry("/storage/emulated/0/Android/obb/com.legacy.rpg/main.204.obb", "/storage/emulated/0/Android/obb/com.legacy.rpg", "main.204.obb", "obb", 3_820_000_000L, 1794000000000L, AccessMode.SHIZUKU, deadGameBadge),

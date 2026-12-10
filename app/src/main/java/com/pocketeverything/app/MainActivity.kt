@@ -106,7 +106,7 @@ class MainActivity : ComponentActivity() {
         if (viewModel.settings.value.accessMode == AccessMode.NORMAL) {
             viewModel.triggerFullRebuild(clearFirst = false)
         } else {
-            viewModel.notifyMessage("已授予存储访问权限")
+            viewModel.notifyMessage("Storage access granted")
         }
     }
 
@@ -265,7 +265,7 @@ class MainActivity : ComponentActivity() {
                     viewModel.messages.collect { notice ->
                         val res = snackbarHostState.showSnackbar(
                             message = notice.text,
-                            actionLabel = if (notice.jumpToSearch && currentPage != AppPage.SEARCH) "去首页" else null,
+                            actionLabel = if (notice.jumpToSearch && currentPage != AppPage.SEARCH) "Go to Home" else null,
                             duration = SnackbarDuration.Short
                         )
                         if (res == SnackbarResult.ActionPerformed) {
@@ -378,7 +378,7 @@ class MainActivity : ComponentActivity() {
                                     override fun onDeletePath(path: String, accessMode: AccessMode, isDir: Boolean) =
                                         viewModel.deletePathFromAnalyzer(path, accessMode, isDir)
                                     override fun onExcludeDir(dirPath: String) = viewModel.excludeDirFromAnalyzer(dirPath)
-                                    override fun onCopyPath(path: String) = viewModel.copyText("路径", path)
+                                    override fun onCopyPath(path: String) = viewModel.copyText("Path", path)
                                 }
                             }
                             StorageAnalyzerScreen(
@@ -419,7 +419,7 @@ class MainActivity : ComponentActivity() {
                                 onCheckUpdates = { viewModel.checkForUpdates(silent = false) },
                                 onOpenChangelog = { viewModel.openChangelog() },
                                 onOpenUrl = { viewModel.openUrl(it) },
-                                onCopyUrl = { viewModel.copyText("仓库地址", it) },
+                                onCopyUrl = { viewModel.copyText("Repository URL", it) },
                                 onReplayOnboarding = {
                                     viewModel.replayOnboarding()
                                     currentPage = AppPage.SEARCH
@@ -491,7 +491,7 @@ class MainActivity : ComponentActivity() {
                         onOpenChild = { child -> viewModel.openPreview(child, pushCurrentToBackStack = true) },
                         onRefreshFolder = { folder -> viewModel.refreshDirectory(folder.path) },
                         onOpenExternal = { target -> viewModel.openExternally(target) },
-                        onCopyPath = { target -> viewModel.copyText("文件路径", target.path) }
+                        onCopyPath = { target -> viewModel.copyText("File path", target.path) }
                     )
                 }
 
@@ -501,8 +501,8 @@ class MainActivity : ComponentActivity() {
                         onDismiss = { viewModel.closeDetail() },
                         onPreview = { viewModel.openPreview(item) },
                         onOpenExternal = { viewModel.openExternally(item) },
-                        onCopyPath = { viewModel.copyText("文件路径", item.path) },
-                        onCopyName = { viewModel.copyText("文件名", item.name) },
+                        onCopyPath = { viewModel.copyText("File path", item.path) },
+                        onCopyName = { viewModel.copyText("File name", item.name) },
                         onShare = { viewModel.shareItem(item) },
                         onRefreshParent = {
                             val targetDir = if (item.isDir) item.path else item.parentPath
@@ -587,7 +587,7 @@ class MainActivity : ComponentActivity() {
                     viewModel.clearActiveDownloadId()
                     val uri = dm.getUriForDownloadedFile(downloadId)
                     if (uri == null) {
-                        viewModel.notifyMessage("安装包已下载，请从系统“下载”应用打开安装")
+                        viewModel.notifyMessage("APK downloaded. Open it from the system Downloads app to install.")
                         return
                     }
                     val installIntent = Intent(Intent.ACTION_VIEW).apply {
@@ -597,12 +597,12 @@ class MainActivity : ComponentActivity() {
                     runCatching {
                         startActivity(installIntent)
                     }.onFailure {
-                        viewModel.notifyMessage("安装包已下载，请在通知栏或系统“下载”中点击安装")
+                        viewModel.notifyMessage("APK downloaded. Tap it in the notification shade or system Downloads to install.")
                     }
                 }
                 DownloadManager.STATUS_FAILED -> {
                     viewModel.clearActiveDownloadId()
-                    viewModel.notifyMessage("安装包下载失败，建议点击“浏览器打开”手动下载")
+                    viewModel.notifyMessage("APK download failed. Select “Open in browser” to download it manually.")
                 }
             }
         }

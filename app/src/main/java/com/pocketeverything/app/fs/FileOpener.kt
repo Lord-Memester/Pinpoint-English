@@ -43,7 +43,7 @@ class FileOpener(
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         withContext(Dispatchers.Main) {
-            context.startActivity(Intent.createChooser(intent, "选择打开方式").apply {
+            context.startActivity(Intent.createChooser(intent, "Choose how to open").apply {
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             })
@@ -51,7 +51,7 @@ class FileOpener(
     }
 
     suspend fun shareFile(item: SearchResultItem): Result<Unit> = runCatching {
-        if (item.isDir) error("暂不支持直接分享文件夹")
+        if (item.isDir) error("Sharing folders directly is not supported")
         val uri = resolveShareableUri(item)
         val mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(item.ext.lowercase()) ?: "*/*"
         val intent = Intent(Intent.ACTION_SEND).apply {
@@ -62,7 +62,7 @@ class FileOpener(
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         withContext(Dispatchers.Main) {
-            context.startActivity(Intent.createChooser(intent, "分享文件").apply {
+            context.startActivity(Intent.createChooser(intent, "Share file").apply {
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             })
@@ -77,7 +77,7 @@ class FileOpener(
             }.getOrNull()?.let { return@withContext it }
         }
         if (item.isDir) {
-            error("系统文件管理器不支持直接打开受限目录，已为您准备路径复制")
+            error("The system file manager cannot open this restricted folder directly. The path is ready to copy.")
         }
         val staged = stageProtectedFile(
             path = item.path,
@@ -95,7 +95,7 @@ class FileOpener(
     ): ParcelFileDescriptor = withContext(Dispatchers.IO) {
         val rawFile = File(path)
         if (rawFile.isDirectory || (rawFile.exists() && !rawFile.isFile)) {
-            throw FileNotFoundException("不支持打开目录或特殊文件：$path")
+            throw FileNotFoundException("Cannot open a directory or special file: $path")
         }
         if (rawFile.isFile && rawFile.canRead()) {
             return@withContext ParcelFileDescriptor.open(rawFile, ParcelFileDescriptor.MODE_READ_ONLY)
@@ -104,7 +104,7 @@ class FileOpener(
         val staged = try {
             stageProtectedFile(path, fileName, accessMode, maxBytes)
         } catch (t: Throwable) {
-            throw FileNotFoundException(t.message ?: "无法读取受保护文件：$path").apply { initCause(t) }
+            throw FileNotFoundException(t.message ?: "Cannot read protected file: $path").apply { initCause(t) }
         }
         ParcelFileDescriptor.open(staged, ParcelFileDescriptor.MODE_READ_ONLY)
     }
@@ -123,7 +123,7 @@ class FileOpener(
         val copied = providerResolver(accessMode).copyFileTo(path, staged, maxBytes = maxBytes)
         if (!copied) {
             runCatching { stageDir.deleteRecursively() }
-            error("无法读取受保护文件：$path")
+            error("Cannot read protected file: $path")
         }
         return staged
     }

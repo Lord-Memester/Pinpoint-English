@@ -155,7 +155,7 @@ class NormalFileProvider(
         return if (granted) {
             ModeAvailability.Ready
         } else {
-            ModeAvailability.NeedsPermission("需要授予“所有文件访问权限”，才能索引文档与下载目录")
+            ModeAvailability.NeedsPermission("“All files access” permission is required to index documents and the Downloads folder.")
         }
     }
 
@@ -325,22 +325,22 @@ class PrivilegedFileProvider(
                     }.getOrDefault(false)
                 }
                 if (hasRoot) ModeAvailability.Ready
-                else ModeAvailability.Unavailable("当前设备未授予 Root 权限或未 Root（若刚在管理器放行请点重新检测）")
+                else ModeAvailability.Unavailable("Root access is unavailable or has not been granted on this device. If you just granted it in your root manager, select Check again.")
             }
             AccessMode.SHIZUKU -> {
                 val alive = runCatching { Shizuku.pingBinder() }.getOrDefault(false)
                 if (!alive) {
-                    return ModeAvailability.Unavailable("Shizuku 服务未运行，请先启动 Shizuku")
+                    return ModeAvailability.Unavailable("Shizuku is not running. Start Shizuku first.")
                 }
                 val preV11 = runCatching { Shizuku.isPreV11() }.getOrDefault(false)
                 if (preV11) {
-                    return ModeAvailability.Unavailable("Shizuku 版本过低（需 v11 及以上）")
+                    return ModeAvailability.Unavailable("Shizuku version is too old (v11 or later is required).")
                 }
                 val granted = runCatching {
                     Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
                 }.getOrDefault(false)
                 if (granted) ModeAvailability.Ready
-                else ModeAvailability.NeedsPermission("请在 Shizuku 中授权 Pinpoint")
+                else ModeAvailability.NeedsPermission("Authorize Pinpoint in Shizuku.")
             }
             AccessMode.NORMAL -> ModeAvailability.Ready
         }
@@ -386,7 +386,7 @@ class PrivilegedFileProvider(
                 withContext(Dispatchers.Main) { RootService.unbind(conn) }
             }
             if (rootConn === conn) rootConn = null
-            error("RootService 绑定超时，请检查 Root 授权状态")
+            error("Timed out while binding RootService. Check the root authorization status.")
         }
         return bound
     }
@@ -397,7 +397,7 @@ class PrivilegedFileProvider(
             override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
                 if (binder == null || !binder.isBinderAlive) {
                     if (!deferred.isCompleted) {
-                        deferred.completeExceptionally(IllegalStateException("Shizuku Binder 无效"))
+                        deferred.completeExceptionally(IllegalStateException("Invalid Shizuku Binder"))
                     }
                     return
                 }
@@ -420,7 +420,7 @@ class PrivilegedFileProvider(
             .version(BuildConfig.VERSION_CODE)
 
         if (!runCatching { Shizuku.pingBinder() }.getOrDefault(false)) {
-            error("Shizuku 服务未运行或暂未连接")
+            error("Shizuku is not running or is not connected.")
         }
 
         shizukuConn = conn
@@ -438,7 +438,7 @@ class PrivilegedFileProvider(
                 withContext(Dispatchers.Main) { Shizuku.unbindUserService(args, conn, true) }
             }
             if (shizukuConn === conn) shizukuConn = null
-            error("Shizuku UserService 启动超时，请确认 Shizuku 正常运行并已授权")
+            error("Timed out starting Shizuku UserService. Verify that Shizuku is running and authorized.")
         }
         return bound
     }

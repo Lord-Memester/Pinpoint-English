@@ -17,7 +17,7 @@ class ExtractorDispatcher(
             "pdf" -> pdfExtractor.extract(inputStream, maxBytes)
             "doc" -> ExtractionResult.Failed(
                 Tier2Status.UNSUPPORTED_LEGACY_DOC,
-                "旧版 .doc 暂不支持正文索引，建议转为 .docx 或 PDF"
+                "Full-text indexing of legacy .doc files is not supported. Convert the file to .docx or PDF."
             )
             else -> ExtractionResult.Failed(Tier2Status.NOT_APPLICABLE)
         }

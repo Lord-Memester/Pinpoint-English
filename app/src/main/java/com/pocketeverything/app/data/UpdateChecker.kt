@@ -144,7 +144,7 @@ object UpdateChecker {
             val (code, body) = try {
                 fetcher(url, timeoutMs)
             } catch (t: Throwable) {
-                lastError = t.message ?: "网络连接失败"
+                lastError = t.message ?: "Network connection failed"
                 continue
             }
             if (code in 200..299 && body.isNotBlank()) {
@@ -155,7 +155,7 @@ object UpdateChecker {
                     }
                 }
                 lastCode = code
-                lastError = "无法解析版本清单"
+                lastError = "Unable to parse release manifest"
                 continue
             }
             if (code == 404) {
@@ -163,9 +163,9 @@ object UpdateChecker {
             }
             lastCode = code
             lastError = if (code == 403) {
-                "GitHub API 限流 (403)，请稍后重试"
+                "GitHub API rate limit exceeded (403). Try again later."
             } else {
-                "服务器返回状态码 $code"
+                "Server returned status code $code"
             }
         }
 
@@ -173,7 +173,7 @@ object UpdateChecker {
             return FetchOutcome.Empty
         }
         return FetchOutcome.Failure(
-            message = lastError ?: "网络连接失败",
+            message = lastError ?: "Network connection failed",
             httpStatusCode = lastCode
         )
     }

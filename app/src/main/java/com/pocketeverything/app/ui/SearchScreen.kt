@@ -241,7 +241,7 @@ fun SearchScreen(
                         is ModeAvailability.Unavailable -> availability.reason
                         else -> ""
                     },
-                    actionLabel = if (settings.accessMode == AccessMode.SHIZUKU) "向导" else "授权",
+                    actionLabel = if (settings.accessMode == AccessMode.SHIZUKU) "Guide" else "Authorize",
                     onAction = {
                         if (settings.accessMode == AccessMode.SHIZUKU) onOpenShizukuGuide()
                         else onRequestPermissionForCurrentMode()
@@ -426,7 +426,7 @@ private fun HeaderBar(
                 )
                 Icon(
                     Icons.Default.ExpandMore,
-                    contentDescription = "切换模式",
+                    contentDescription = "Switch mode",
                     tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.78f),
                     modifier = Modifier.size(16.dp)
                 )
@@ -443,7 +443,7 @@ private fun HeaderBar(
             .onGloballyPositioned { analyzerOrigin = it.boundsInRoot().center }) {
             Icon(
                 imageVector = Icons.Default.PieChart,
-                contentDescription = "空间透视",
+                contentDescription = "Storage Analyzer",
                 tint = actionTint,
                 modifier = Modifier.size(19.dp)
             )
@@ -452,7 +452,7 @@ private fun HeaderBar(
             modifier = Modifier.size(36.dp).onGloballyPositioned { themeOrigin = it.boundsInRoot().center }) {
             Icon(
                 imageVector = if (isDarkTheme) Icons.Default.LightMode else Icons.Default.DarkMode,
-                contentDescription = if (isDarkTheme) "切换白天模式" else "切换黑夜模式",
+                contentDescription = if (isDarkTheme) "Switch to light mode" else "Switch to dark mode",
                 tint = actionTint,
                 modifier = Modifier.size(19.dp)
             )
@@ -460,7 +460,7 @@ private fun HeaderBar(
         IconButton(onClick = onQuickSync, modifier = Modifier.size(36.dp)) {
             Icon(
                 Icons.Default.Refresh,
-                contentDescription = "增量同步",
+                contentDescription = "Incremental sync",
                 tint = actionTint,
                 modifier = Modifier.size(19.dp)
             )
@@ -473,7 +473,7 @@ private fun HeaderBar(
         } }, modifier = Modifier.size(36.dp).onGloballyPositioned { settingsOrigin = it.boundsInRoot().center }) {
             Icon(
                 Icons.Default.Settings,
-                contentDescription = "设置",
+                contentDescription = "Settings",
                 tint = actionTint,
                 modifier = Modifier.size(19.dp).graphicsLayer { rotationZ = settingsRotation.value }
             )
@@ -529,7 +529,7 @@ private fun SearchField(
             Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                 if (query.isEmpty()) {
                     Text(
-                        text = "搜索文件名、路径或正文…",
+                        text = "Search file names, paths, or document contents…",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
                         maxLines = 1,
@@ -557,7 +557,7 @@ private fun SearchField(
                 IconButton(onClick = { onQueryChange("") }, modifier = Modifier.size(34.dp)) {
                     Icon(
                         Icons.Default.Close,
-                        contentDescription = "清空",
+                        contentDescription = "Clear",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(17.dp)
                     )
@@ -571,7 +571,7 @@ private fun SearchField(
             ) {
                 Icon(
                     Icons.AutoMirrored.Filled.HelpOutline,
-                    contentDescription = "搜索语法",
+                    contentDescription = "Search syntax",
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(18.dp)
                 )
@@ -678,12 +678,12 @@ private fun StatsRow(
     ) {
         val stats = progress.stats
         val text = when {
-            response.queryError != null -> "语法提示：${response.queryError}"
+            response.queryError != null -> "Query syntax: ${response.queryError}"
             query.isBlank() && quickScope == QuickScope.ALL && !showRecentOnEmpty ->
-                "库内 ${stats.totalEntries} 项 · ${stats.indexedDocs} 正文"
+                "${stats.totalEntries} indexed items · ${stats.indexedDocs} document bodies"
             query.isBlank() ->
-                "最近 ${response.totalReturned} 项 · 库内 ${stats.totalEntries} 项"
-            else -> "${response.totalReturned} 项 · ${response.elapsedMs} ms"
+                "Recent ${response.totalReturned} items · ${stats.totalEntries} indexed items"
+            else -> "${response.totalReturned} items · ${response.elapsedMs} ms"
         }
         Text(
             text = text,
@@ -706,7 +706,7 @@ private fun StatsRow(
             ) {
                 Icon(
                     Icons.AutoMirrored.Filled.Sort,
-                    contentDescription = "排序",
+                    contentDescription = "Sort",
                     modifier = Modifier.size(14.dp),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -763,7 +763,7 @@ private fun IndexProgressStrip(
                     text = if (progress.tier1Phase != Tier1Phase.IDLE) {
                         progress.statusMessage
                     } else {
-                        "正文解析 · ${progress.tier2ProcessedCount} / 剩余 ${progress.tier2PendingCount}"
+                        "Content extraction · ${progress.tier2ProcessedCount} processed / ${progress.tier2PendingCount} remaining"
                     },
                     style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                     color = MaterialTheme.colorScheme.primary,
@@ -773,7 +773,7 @@ private fun IndexProgressStrip(
                 )
                 if (progress.tier1Phase != Tier1Phase.IDLE) {
                     Text(
-                        text = "取消",
+                        text = "Cancel",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier
@@ -811,11 +811,11 @@ private fun IndexProgressStrip(
                 TextButton(
                     onClick = onRetryScan,
                     contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)
-                ) { Text("重试", style = MaterialTheme.typography.labelSmall) }
+                ) { Text("Retry", style = MaterialTheme.typography.labelSmall) }
                 TextButton(
                     onClick = onDismissError,
                     contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)
-                ) { Text("关闭", style = MaterialTheme.typography.labelSmall) }
+                ) { Text("Close", style = MaterialTheme.typography.labelSmall) }
             }
         }
         return
@@ -847,9 +847,9 @@ private fun EmptyState(
         Spacer(Modifier.height(10.dp))
         Text(
             text = when {
-                indexEmpty -> "索引库尚为空"
-                hiddenRecent -> "输入关键词开始搜索"
-                else -> "无匹配结果"
+                indexEmpty -> "The index is empty"
+                hiddenRecent -> "Enter a keyword to search"
+                else -> "No matching results"
             },
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -857,7 +857,7 @@ private fun EmptyState(
         if (indexEmpty) {
             Spacer(Modifier.height(14.dp))
             FilledTonalButton(onClick = onAction) {
-                Text(if (needsPermission) "前往授权并建库" else "立即扫描建库")
+                Text(if (needsPermission) "Grant access and build the index" else "Scan and build index now")
             }
         }
         Spacer(Modifier.height(68.dp))
@@ -994,7 +994,7 @@ private fun SnippetBlock(item: SearchResultItem, hlBg: Color, hlFg: Color) {
             }
             if (item.contentMatchCount > 1) {
                 Text(
-                    text = "${item.contentMatchCount} 处匹配",
+                    text = "${item.contentMatchCount} matches",
                     style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.padding(top = 2.dp)
@@ -1017,7 +1017,7 @@ private fun ModeSheet(
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.surface) {
         Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 28.dp)) {
             Text(
-                text = "访问模式",
+                text = "Access mode",
                 style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.padding(start = 4.dp, bottom = 10.dp)
             )
@@ -1045,9 +1045,9 @@ private fun ModeSheet(
                             )
                             Text(
                                 text = when (mode) {
-                                    AccessMode.NORMAL -> "公开存储"
-                                    AccessMode.SHIZUKU -> "含 Android/data · obb"
-                                    AccessMode.ROOT -> "全机根目录 /"
+                                    AccessMode.NORMAL -> "Shared storage"
+                                    AccessMode.SHIZUKU -> "Includes Android/data · obb"
+                                    AccessMode.ROOT -> "Entire device root /"
                                 },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.82f) else MaterialTheme.colorScheme.onSurfaceVariant
@@ -1073,10 +1073,10 @@ private fun ModeSheet(
                                     modifier = Modifier.padding(start = 8.dp, end = 4.dp, top = 3.dp, bottom = 3.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text("去授权", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Medium)
+                                    Text("Grant access", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Medium)
                                     Icon(
                                         Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                        contentDescription = "授予存储权限",
+                                        contentDescription = "Grant storage permission",
                                         modifier = Modifier.size(14.dp)
                                     )
                                 }
@@ -1101,10 +1101,10 @@ private fun ModeSheet(
                                     modifier = Modifier.padding(start = 8.dp, end = 4.dp, top = 3.dp, bottom = 3.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text("指引", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Medium)
+                                    Text("Guide", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Medium)
                                     Icon(
                                         Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                        contentDescription = "Shizuku 指引",
+                                        contentDescription = "Shizuku guide",
                                         modifier = Modifier.size(14.dp)
                                     )
                                 }
@@ -1116,29 +1116,29 @@ private fun ModeSheet(
                                 Triple(
                                     Emerald400.copy(alpha = 0.18f),
                                     Emerald400,
-                                    "使用中"
+                                    "Active"
                                 )
                             } else {
                                 Triple(
                                     MaterialTheme.colorScheme.surfaceContainerHighest,
                                     MaterialTheme.colorScheme.onSurfaceVariant,
-                                    "已就绪"
+                                    "Ready"
                                 )
                             }
                             is ModeAvailability.NeedsPermission -> Triple(
                                 Amber400.copy(alpha = 0.16f),
                                 Amber400,
-                                "待授权"
+                                "Awaiting authorization"
                             )
                             is ModeAvailability.Unavailable -> Triple(
                                 MaterialTheme.colorScheme.surfaceContainerHighest,
                                 MaterialTheme.colorScheme.onSurfaceVariant,
-                                "未就绪"
+                                "Not ready"
                             )
                             null -> Triple(
                                 MaterialTheme.colorScheme.surfaceContainerHighest,
                                 MaterialTheme.colorScheme.onSurfaceVariant,
-                                "检测中"
+                                "Checking…"
                             )
                         }
                         Surface(
@@ -1172,7 +1172,7 @@ private fun availabilityColor(status: ModeAvailability?): Color = when (status) 
 }
 
 private fun AccessMode.shortLabel(): String = when (this) {
-    AccessMode.NORMAL -> "普通"
+    AccessMode.NORMAL -> "Normal"
     AccessMode.SHIZUKU -> "Shizuku"
     AccessMode.ROOT -> "Root"
 }
